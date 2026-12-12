@@ -3,6 +3,7 @@
 namespace App\ThiThuB1;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB as LaravelDb;
 
@@ -73,6 +74,20 @@ class TaiKhoan
     }
 
     /* ===== Chặn đoán PIN ===== */
+
+    /** So PIN. Tên không có thật cũng tốn chừng ấy thời gian, để không dò được ai có tài khoản. */
+    public static function dungPin(?object $u, string $pin): bool
+    {
+        $dung = password_verify($pin, $u->pin ?? '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG');
+
+        return $u && $dung;
+    }
+
+    /** Mỗi tên xử lý lần lượt, để gửi nhiều yêu cầu cùng lúc không vượt số lần được thử. */
+    public static function lanLuot(string $ten, \Closure $viec)
+    {
+        return Cache::lock('b1-pin-' . sha1(self::khoaSai($ten)), 20)->block(15, $viec);
+    }
 
     private static function chot(string $khoa): array
     {

@@ -255,7 +255,7 @@ class LamBaiController extends Controller
         $daDung = $deLuyen + Db::b('attempts')->where('user_id', $u->id)->pluck('exam_id', 'exam_id')->all() + Db::b('diagnostic')->where('user_id', $u->id)->pluck('exam_id', 'exam_id')->all();
 
         // Ưu tiên đề đã luyện (không làm hỏng đề còn mới), rồi đề có bài nghe phần 1 riêng
-        $ds = array_reverse(array_values(array_filter(Kho::danhSach(), fn ($e) => $this->duCd($e))));
+        $ds = array_reverse(array_values(array_filter(Kho::danhSach(), fn ($e) => $this->duCd($e) && !$this->dangThi($u->id, $e['id'])))); // bỏ đề đang thi dở
         usort($ds, fn ($a, $b) => (isset($deLuyen[$b['id']]) <=> isset($deLuyen[$a['id']])) ?: ($this->ngheRieng($b) <=> $this->ngheRieng($a)));
         $chon = $ds[0] ?? null;
 
@@ -295,6 +295,9 @@ class LamBaiController extends Controller
         $exam = is_string($j['exam'] ?? null) ? $j['exam'] : '';
         $e = Kho::deCho($u->role, $exam);
         abort_unless($e && $this->duCd($e), 404);
+        if ($this->dangThi($u->id, $exam)) { // không để dùng bài chẩn đoán dò đáp án lúc đang thi
+            return response()->json(['error' => 'Bạn đang thi thử đề này. Nộp bài xong rồi làm chẩn đoán.'], 409);
+        }
         $ans = Cham::loc($j['answers'] ?? []);
         $parts = $skills = [];
         foreach (self::CD_PHAN as $pid) {

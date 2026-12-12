@@ -12,7 +12,7 @@ Mọi tài khoản quản trị đều vào được các mục này, gồm xem 
 ## File của mô-đun
 - `app/ThiThuB1/`: kho đề, chấm điểm, thống kê, lịch học, tài khoản, AI chấm Viết
 - `app/Http/Controllers/ThiThuB1Controller.php`, `app/Http/Controllers/ThiThuB1/`
-- `app/Http/Middleware/B1PhongThi.php`, `app/Console/Commands/B1*.php`
+- `app/Http/Middleware/B1PhongThi.php`, `app/Http/Middleware/B1DuLieuVao.php`, `app/Console/Commands/B1*.php`
 - `config/thi_thu_b1.php`, `routes/thi-thu-b1.php`
 - `database/migrations/2026_12_12_000001_create_thi_thu_b1_tables.php`, `2026_12_12_000002_create_b1_settings_table.php`
 - `resources/views/thi-thu-b1/`, `public/thi-thu-b1/`, `public/css/thi-thu-b1.css`
@@ -43,7 +43,7 @@ Trên máy có app gốc: `php artisan b1:nhap-de "<đường dẫn>/app/data"`,
 `php artisan b1:tao-giao-vien "Họ tên"`: tạo giáo viên bằng dòng lệnh.
 
 ## Tuỳ chọn trong .env
-`B1_AI_MODEL` (mặc định `claude-haiku-5-5`), `B1_VIET_MOI_NGAY` (số bài Luyện Viết AI chấm mỗi học viên mỗi ngày, mặc định 5; số đã lưu trong Cài đặt phòng thi được ưu tiên hơn).
+`B1_AI_MODEL` (mặc định `claude-haiku-5-5`), `B1_VIET_MOI_NGAY` (số bài Luyện Viết AI chấm mỗi học viên mỗi ngày, mặc định 5; số đã lưu trong Cài đặt phòng thi được ưu tiên hơn). `B1_THI_AI_MOI_NGAY` (số đề thi thử AI tự chấm Viết mỗi học viên mỗi ngày, mặc định 5).
 
 ## Gỡ bỏ
 Xoá phần đã thêm ở ba file cũ, xoá các file của mô-đun, xoá các bảng `b1_*` nếu không cần kết quả nữa, rồi xoá cache như bước 5.

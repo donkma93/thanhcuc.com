@@ -7,6 +7,7 @@ use App\ThiThuB1\CaiDat;
 use App\ThiThuB1\Db;
 use App\ThiThuB1\Kho;
 use App\ThiThuB1\TaiKhoan;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
@@ -88,13 +89,22 @@ class ThiThuB1Controller extends Controller
         if ($ten === '' || $pin === '') {
             return $loi('Nhập tên và mã PIN.');
         }
+        try {
+            return TaiKhoan::lanLuot($ten, fn () => $this->thuDangNhap($r, $ten, $pin, $ve, $loi));
+        } catch (LockTimeoutException $e) {
+            return $loi('Đang có nhiều người thử đăng nhập tên này. Thử lại sau ít phút.');
+        }
+    }
+
+    private function thuDangNhap(Request $r, string $ten, string $pin, ?string $ve, \Closure $loi)
+    {
         $khoa = [TaiKhoan::khoaSai($ten), 'ip:' . $r->ip()];
         $cho = fn ($p) => "Nhập sai quá nhiều lần. Thử lại sau $p phút, hoặc nhờ giáo viên đặt lại mã PIN.";
         if ($p = TaiKhoan::phaiCho($khoa)) {
             return $loi($cho($p));
         }
         $u = Db::b('users')->where('name_key', TaiKhoan::khoaTen($ten))->first();
-        if (!$u || !password_verify($pin, $u->pin)) {
+        if (!TaiKhoan::dungPin($u, $pin)) {
             TaiKhoan::ghiSai($khoa);
             $p = TaiKhoan::phaiCho($khoa);
 

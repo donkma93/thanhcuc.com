@@ -32,7 +32,7 @@
                 @csrf<input type="hidden" name="viec" value="ai">
                 <label class="cum"><input type="checkbox" name="ai_bat" value="1" @checked(!$dung) style="width:18px;height:18px"> Cho AI chấm bài Viết. Bỏ chọn thì bài Viết chờ giáo viên chấm.</label>
                 <label class="cum">Mỗi học viên được AI chấm tối đa <input class="input num" type="number" name="viet_moi_ngay" min="0" max="50" required value="{{ old('viet_moi_ngay', CaiDat::vietMoiNgay()) }}" style="width:90px"> bài Luyện Viết mỗi ngày</label>
-                <p class="muted s14">Bài Viết trong đề thi thử không tính vào số này. Khoá AI chỉ đặt trong file .env trên hosting, không nhập ở đây.</p>
+                <p class="muted s14">Bài Viết trong đề thi thử tính riêng: AI tự chấm {{ config('thi_thu_b1.thi_ai_moi_ngay') }} đề mỗi học viên mỗi ngày. Khoá AI chỉ đặt trong file .env trên hosting, không nhập ở đây.</p>
                 <div><button class="btn">Lưu</button></div>
             </form>
         </section>

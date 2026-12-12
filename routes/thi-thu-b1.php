@@ -5,6 +5,7 @@ use App\Http\Controllers\ThiThuB1\HocVienController;
 use App\Http\Controllers\ThiThuB1\LamBaiController;
 use App\Http\Controllers\ThiThuB1\QuanTriController;
 use App\Http\Controllers\ThiThuB1Controller;
+use App\Http\Middleware\B1DuLieuVao;
 use App\Http\Middleware\B1PhongThi;
 use App\Http\Middleware\NoCacheHeaders;
 use Illuminate\Support\Facades\Route;
@@ -25,7 +26,7 @@ $trangGiaoVien = function () {
 };
 
 // Trong trang quản trị của web: dùng đăng nhập quản trị, không cần PIN
-Route::prefix('admin/thi-thu-b1')->name('admin.thi-thu-b1.')->middleware('admin.auth')->group(function () use ($trangGiaoVien) {
+Route::prefix('admin/thi-thu-b1')->name('admin.thi-thu-b1.')->middleware(['admin.auth', B1DuLieuVao::class])->group(function () use ($trangGiaoVien) {
     Route::get('/cai-dat', [ThiThuB1Controller::class, 'caiDat'])->name('cai-dat');
     Route::post('/cai-dat', [ThiThuB1Controller::class, 'xuLyCaiDat']);
 
@@ -42,7 +43,7 @@ Route::prefix('admin/thi-thu-b1')->name('admin.thi-thu-b1.')->middleware('admin.
 });
 
 // Mô-đun "Thi thử tiếng Đức B1"
-Route::prefix('thi-thu-tieng-duc-b1')->name('thi-thu-b1.')->group(function () use ($trangGiaoVien) {
+Route::prefix('thi-thu-tieng-duc-b1')->name('thi-thu-b1.')->middleware(B1DuLieuVao::class)->group(function () use ($trangGiaoVien) {
 
     // Ai cũng xem được
     Route::get('/', [ThiThuB1Controller::class, 'index'])->name('index');

@@ -13,6 +13,8 @@ return [
 
     // Số bài Luyện Viết AI chấm tối đa mỗi học viên mỗi ngày
     'viet_moi_ngay' => (int) env('B1_VIET_MOI_NGAY', 5),
+    // Số bài thi thử AI tự chấm phần Viết mỗi học viên mỗi ngày
+    'thi_ai_moi_ngay' => (int) env('B1_THI_AI_MOI_NGAY', 5),
 
     // Đầu mục trên menu và trang giới thiệu. "den" = trang trong phòng thi, "neo" = vị trí trong trang.
     'muc' => [

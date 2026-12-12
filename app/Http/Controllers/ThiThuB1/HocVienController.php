@@ -112,6 +112,11 @@ class HocVienController extends Controller
             return response()->json(['error' => 'AI đang chấm bài bạn vừa nộp. Chờ xong rồi nộp tiếp.']);
         }
         try {
+            // Lượt lỗi không tính vào số bài, nhưng cũng có giới hạn để không gọi AI mãi
+            $goi = Db::b('writing_practice')->where('user_id', $u->id)->where('created_at', '>=', Db::bayGio()->format('Y-m-d 00:00:00'))->count();
+            if ($u->role !== 'teacher' && $goi >= \App\ThiThuB1\CaiDat::vietMoiNgay() * 3) {
+                return response()->json(['error' => 'Hôm nay bạn đã gửi quá nhiều lần. Ngày mai nộp tiếp nhé.']);
+            }
             if ($this->conLuot($u) === 0) {
                 $n = \App\ThiThuB1\CaiDat::vietMoiNgay();
 
@@ -146,6 +151,9 @@ class HocVienController extends Controller
         $tu = mb_substr(preg_replace('/^[„“"\'(,.;:]+|[„“"\'),.;:!?]+$/u', '', $tu), 0, 120);
         if ($tu === '') {
             return response()->json(['error' => 'Chưa chọn từ.']);
+        }
+        if (Db::b('vocab')->where('user_id', $u->id)->count() >= 3000) {
+            return response()->json(['error' => 'Sổ từ đã đầy (3000 từ). Xoá bớt từ đã thuộc rồi lưu tiếp.']);
         }
         $cau = mb_substr($s('context'), 0, 300);
         $khoa = ['user_id' => $u->id, 'word_key' => sha1($tu)];
@@ -216,6 +224,9 @@ class HocVienController extends Controller
         }
         if (!isset(Kho::deCho($u->role, $exam)['parts'][$part])) {
             return response()->json(['error' => 'Không có phần này.']);
+        }
+        if (Db::b('reports')->where('user_id', $u->id)->where('created_at', '>=', Db::bayGio()->format('Y-m-d 00:00:00'))->count() >= 20) {
+            return response()->json(['error' => 'Hôm nay bạn đã gửi 20 báo lỗi. Ngày mai gửi tiếp nhé.']);
         }
         Db::b('reports')->insert(['user_id' => $u->id, 'exam_id' => $exam, 'part_id' => $part, 'item_n' => $r->filled('n') ? max(0, min(999, (int) $r->input('n'))) : null,
             'message' => $msg, 'status' => 'open', 'created_at' => Db::luc()]);

@@ -90,7 +90,7 @@ class AiCham
         foreach ($part['points'] as $i => $p) {
             $y[] = ($i + 1) . '. ' . $p;
         }
-        $bai = mb_substr($text, 0, 6000);
+        $bai = preg_replace('#</?\s*(schuelertext|aufgabe)[^>]*>#i', '', mb_substr($text, 0, 6000)); // không cho bài viết tự đóng khung để chèn lệnh
         $prompt = "<aufgabe>\n<situation>" . ($part['intro'] ?? '') . "</situation>\n<brief>\n" . ($part['letter'] ?? '') . "\n</brief>\n<leitpunkte>\n"
             . implode("\n", $y) . "\n</leitpunkte>\n</aufgabe>\n\n<schuelertext woerter=\"$tu\">\n$bai\n</schuelertext>\n\nBewerte den Schülertext.";
 
@@ -197,6 +197,14 @@ class AiCham
         $part = Kho::de($a->exam_id)['parts']['W'] ?? null;
         if (!$part) {
             return 'Đề không có phần Viết.';
+        }
+        // Nộp đi nộp lại trong ngày: quá mức thì để giáo viên bấm chấm
+        $max = config('thi_thu_b1.thi_ai_moi_ngay');
+        if (!$lai && Db::b('attempts')->where('user_id', $a->user_id)->where('id', '<', $id)->where('submitted_at', '>=', Db::bayGio()->format('Y-m-d 00:00:00'))->count() >= $max) {
+            $msg = "Học viên đã nộp quá $max bài thi trong ngày, AI không tự chấm nữa.";
+            Db::b('attempts')->where('id', $id)->update(['ai_note' => $msg]);
+
+            return $msg;
         }
         // Khoá 5 phút: hai người cùng mở trang thì chỉ gọi AI một lần
         $cu = Db::bayGio()->subMinutes(5)->format('Y-m-d H:i:s');
