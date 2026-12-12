@@ -1,0 +1,46 @@
+/* Mô-đun "Thi thử tiếng Đức B1". Mọi luật đều nằm dưới .b1-…, không đụng phần khác của web. */
+
+/* Menu: bấm là vào trang đầu mục; máy tính rê chuột hoặc dùng phím Tab thì xổ danh sách */
+.b1-menu .dropdown-menu { display: none; }
+@media (min-width: 992px) {
+    .b1-menu .dropdown-menu { display: block; visibility: hidden; margin-top: 0; min-width: 240px; }
+    .b1-menu:hover .dropdown-menu,
+    .b1-menu:focus-within .dropdown-menu { visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
+}
+
+/* Menu có thêm một mục: thu khoảng cách để "Liên hệ" và hotline không bị đẩy ra ngoài. Chỉ áp dụng trên máy tính. */
+@media (min-width: 992px) {
+    nav.navbar .navbar-nav .nav-item { margin: 0; }
+    nav.navbar .navbar-nav { gap: 0; }
+    nav.navbar .navbar-nav .nav-link { padding: .7rem clamp(.3rem, .55vw, .6rem); margin: 0; font-size: clamp(.68rem, .9vw, .82rem); letter-spacing: 0; white-space: nowrap; }
+    nav.navbar .navbar-brand { flex-shrink: 0; margin-right: .5rem; }
+    nav.navbar .btn-nav { white-space: nowrap; }
+}
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    nav.navbar .navbar-nav .nav-link i { display: none; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    nav.navbar .btn-nav .btn-nav-icon { display: none; }
+}
+
+/* Trang đầu mục */
+.b1-dau { background: var(--primary-color, #015862); color: #fff; padding: 48px 0; }
+.b1-dau h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 700; margin: 0 0 12px; color: #fff; }
+.b1-dau p { max-width: 640px; margin: 0; font-size: 1.05rem; line-height: 1.6; color: #e3f0f1; }
+.b1-dau .b1-bao { display: inline-block; margin-top: 20px; padding: 10px 16px; border-radius: 10px; background: var(--secondary-color, #F9D200); color: #2b2500; font-weight: 600; font-size: 1rem; }
+.b1-than { padding: 32px 0 56px; background: #f5f8f8; }
+.b1-luoi { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.b1-the { display: flex; flex-direction: column; align-items: flex-start; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; padding: 24px; scroll-margin-top: 120px; }
+.b1-the:target { border-color: var(--primary-color, #015862); box-shadow: 0 0 0 2px var(--primary-color, #015862); }
+.b1-icon { font-size: 1.5rem; color: var(--primary-color, #015862); }
+.b1-the h2 { font-size: 1.2rem; font-weight: 700; margin: 14px 0 8px; color: #12343a; }
+.b1-the p { margin: 0 0 20px; color: #4a5f63; line-height: 1.6; }
+.b1-nut { margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 10px; background: var(--primary-color, #015862); color: #fff; font-weight: 600; text-decoration: none; }
+.b1-nut:hover { background: #01444c; color: #fff; }
+.b1-nut:focus-visible { outline: 3px solid var(--secondary-color, #F9D200); outline-offset: 2px; }
+.b1-nut-tat { background: #e6edee; color: #4a5f63; }
+.b1-nut-tat:hover { background: #e6edee; color: #4a5f63; }
+.b1-duoi { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; margin-top: 28px; }
+.b1-duoi p { margin: 0; color: #2c4a4f; }
+.b1-duoi a { color: var(--primary-color, #015862); font-weight: 600; }
+.b1-nho { margin: 16px 0 0; font-size: .875rem; color: #5b6f73; }

@@ -1551,6 +1551,8 @@
                         </a>
                     </li>
                     
+                    @include('thi-thu-b1.menu')
+                    
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {{ Request::is('tin-tuc*') || Request::is('du-hoc-nghe-dieu-duong*') ? 'active' : '' }}" 
                            href="{{ route('news') }}" 
