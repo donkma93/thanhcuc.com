@@ -10,58 +10,54 @@
     $gv = $toi->role === 'teacher';
     $w = $e['parts']['W'] ?? [];
 @endphp
-<section class="gridbg" style="padding-bottom:80px">
-    <div class="wrap" style="padding-top:28px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
+<section class="hero">
+    <div class="wrap hai">
         <div>
-            <p style="color:#A9B4C7;font-size:14px">Phiếu kết quả · {{ $e['title'] }} · {{ $chu }}</p>
-            <h1 style="font-size:30px;margin-top:6px">{{ !$co ? 'Trắc nghiệm đã có điểm, chờ chấm Viết' : ($dat ? 'Đạt bài thi thử' : 'Chưa đạt bài thi thử') }}</h1>
-            @if ($a->retake)<p style="margin-top:8px"><span class="chip amber">Thi lại</span> <span style="color:#E9D9B8;font-size:14px">{{ T::GHI_CHU_LAI[$a->retake] ?? '' }}</span></p>@endif
-            <p style="color:#C9D2E1;margin-top:6px">Nộp lúc {{ $a->submitted_at }} · Điều kiện đạt: từ {{ Cham::DAT }}/{{ Cham::TONG }} điểm (60%) cho Đọc, Ngữ pháp, Nghe và Viết.</p>
+            <p>{{ $chu }} · {{ $e['title'] }}</p>
+            <h1 style="margin-top:8px">{{ !$co ? 'Đã có điểm trắc nghiệm, chờ chấm Viết' : ($dat ? 'Bạn đạt bài thi thử' : 'Chưa đạt bài thi thử') }}</h1>
+            <p style="margin-top:12px;font-size:17px;max-width:48ch">
+                @if ($co){{ $dat ? 'Cao hơn mốc đạt ' . Cham::so($tong - Cham::DAT) . ' điểm.' : 'Còn thiếu ' . Cham::so(Cham::DAT - $tong) . ' điểm để tới mốc đạt.' }}@else Điểm cuối sẽ hiện khi bài Viết được chấm xong.@endif
+                Nộp lúc {{ substr(H::ngay($a->submitted_at), 11, 5) }} ngày {{ H::vn((string) $a->submitted_at) }}.
+            </p>
+            @if ($a->retake)<p style="margin-top:14px;font-size:14px"><span class="chip amber">Thi lại</span> {{ T::GHI_CHU_LAI[$a->retake] ?? '' }}</p>@endif
         </div>
-        <div style="text-align:right">
-            <div class="head num" style="font-size:48px;font-weight:600;line-height:1">{{ Cham::so($tong) }}<span style="font-size:22px;color:#A9B4C7"> / {{ $co ? Cham::TONG : 180 }}</span></div>
-            @if ($co)<span class="chip {{ $dat ? 'green' : 'red' }}" style="margin-top:8px">{{ $dat ? 'Đạt' : 'Chưa đạt' }}</span>@endif
+        <div class="bang-trang">
+            <div class="hang"><h2 class="h18">Tổng điểm phần thi viết</h2><span class="head num" style="font-size:44px;font-weight:700;line-height:1">{{ Cham::so($tong) }}<span class="muted" style="font-size:19px"> / {{ $co ? Cham::TONG : 180 }}</span></span></div>
+            @include('thi-thu-b1.phong.manh.thuoc-diem', ['diem' => ['L' => $s['lesen'], 'S' => $s['sprach'], 'H' => $s['hoeren'], 'W' => $s['writing'] ?? null]])
+            @if (!$co)<div><span class="chip gray" @if ($choAi) data-cho-ai="{{ H::r('ai', $a->id, false) }}" @endif>{{ H::icon('clock', 14) }} {{ $choAi ? 'AI đang chấm Viết, chờ khoảng 1 phút' : 'Giáo viên đang chấm Viết' }}</span></div>@endif
         </div>
     </div>
 </section>
-<div class="wrap luoi" style="margin-top:-56px;padding-bottom:48px;display:grid;gap:20px">
-    <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
-        @foreach ([['Leseverstehen (Đọc)', $s['lesen'], 75], ['Sprachbausteine (Ngữ pháp)', $s['sprach'], 30], ['Hörverstehen (Nghe)', $s['hoeren'], 75]] as [$ten, $v, $max])
-            <div class="card hop20">
-                <div class="muted s13">{{ $ten }}</div>
-                <div class="head num" style="font-size:26px;font-weight:600">{{ Cham::so($v) }} <span class="muted" style="font-size:15px">/ {{ $max }}</span></div>
-                <div class="prog" style="margin-top:10px"><span style="width:{{ $v / $max * 100 }}%;background:var(--{{ $v / $max >= .6 ? 'green' : 'amber' }})"></span></div>
-            </div>
-        @endforeach
-        <div class="card hop20">
-            <div class="muted s13">Schriftlicher Ausdruck (Viết)</div>
-            @if ($co)
-                <div class="head num" style="font-size:26px;font-weight:600">{{ Cham::so($s['writing']) }} <span class="muted" style="font-size:15px">/ 45</span></div>
-                <div class="muted s13">I {{ $g['c1'] }} · II {{ $g['c2'] }} · III {{ $g['c3'] }}{{ $g['bonus'] ? " (+{$g['bonus']})" : '' }} ×3 · {{ $g['grader'] }}</div>
-            @else
-                <div style="margin-top:8px"><span class="chip gray" @if ($choAi) data-cho-ai="{{ App\ThiThuB1\Hien::r('ai', $a->id, false) }}" @endif>{{ H::icon('clock', 14) }} {{ $choAi ? 'AI đang chấm, chờ khoảng 1 phút' : 'Giáo viên đang chấm' }}</span></div>
-            @endif
+<div class="wrap trang">
+    <section class="card hop">
+        <h2>Bảng điểm chi tiết</h2>
+        <div class="scroll-x" style="margin-top:12px">
+            <table class="tbl">
+                <thead><tr><th>Phần thi</th><th>Câu đúng</th><th>Điểm mỗi câu</th><th>Điểm</th></tr></thead>
+                <tbody>
+                    @foreach ($e['parts'] as $pid => $p)
+                        @continue($p['kind'] === 'letter' || empty($s['parts'][$pid]))
+                        @php $x = $s['parts'][$pid]; @endphp
+                        <tr><td><b>{{ $p['title'] }}</b></td><td class="num">{{ $x['correct'] }}/{{ $x['total'] }}</td><td class="num">{{ Cham::so($p['points']) }}</td><td class="num"><b>{{ Cham::so($x['points']) }}</b> / {{ Cham::so($x['max']) }}</td></tr>
+                    @endforeach
+                    <tr><td><b>Schriftlicher Ausdruck (Viết)</b></td>@if ($co)<td colspan="2" class="num">{{ Cham::cachTinhViet($g) }} <span class="muted">· chấm bởi {{ $g['grader'] }}</span></td><td class="num"><b>{{ Cham::so($s['writing']) }}</b> / 45</td>@else<td colspan="3">Chờ chấm</td>@endif</tr>
+                    <tr style="background:var(--ground)"><td><b>Tổng</b></td><td colspan="2">Đạt từ {{ Cham::DAT }} điểm (60%)</td><td class="num"><b style="font-size:17px">{{ Cham::so($tong) }}</b> / {{ Cham::TONG }}</td></tr>
+                </tbody>
+            </table>
         </div>
-    </div>
-
-    <div class="card hop20">
-        <h2 class="h18">Cách tính đạt</h2>
-        <p class="muted s14" style="margin-top:4px">
-            Bài thi thử gồm Đọc 75 · Ngữ pháp 30 · Nghe 75 · Viết 45 = {{ Cham::TONG }} điểm, đạt từ {{ Cham::DAT }} điểm (60%) như telc B1 (phần Đọc, Nghe, Viết).
-            @if ($co) Bạn đạt <b>{{ Cham::so($tong) }}</b> điểm, tức {{ round($tong / Cham::TONG * 100) }}%{{ $dat ? ', cao hơn mức đạt ' . Cham::so($tong - Cham::DAT) . ' điểm.' : ', còn thiếu ' . Cham::so(Cham::DAT - $tong) . ' điểm.' }}@endif
-        </p>
-    </div>
+        <p class="muted s14" style="margin-top:10px">Kỳ thi thật còn phần Nói 75 điểm, cần từ 45 điểm. Xem <a href="{{ route('thi-thu-b1.quy-dinh') }}#thang-diem">thang điểm đầy đủ và cách xếp loại</a>.</p>
+    </section>
 
     @if ($g && ($g['comment'] || !empty($g['ai'])))
-        <div class="card hop20" style="display:grid;gap:12px">
-            <h2 class="h18">Nhận xét bài Viết</h2>
-            @include('thi-thu-b1.phong.manh.nhan-xet', ['g' => $g, 'y' => $w['points'] ?? []])
+        <div class="card hop" style="display:grid;gap:14px">
+            <h2>Nhận xét bài Viết</h2>
+            @include('thi-thu-b1.phong.manh.nhan-xet', ['g' => $g, 'y' => $w['points'] ?? [], 'bai' => (string) $a->writing])
         </div>
     @endif
 
     <section class="card hop20">
         <h2 class="h18">Xem lại từng câu</h2>
-        <p class="muted s14" style="margin-top:4px">Bấm vào từng phần để xem đáp án và giải thích. Câu sai được mở sẵn giải thích và đã vào bộ "Ôn câu sai" ở trang chủ.</p>
+        <p class="muted s14" style="margin-top:4px">Bấm vào từng phần để xem đáp án và giải thích. Câu sai được mở sẵn giải thích. Mọi câu, cả đúng lẫn sai, đã vào mục Ôn tập cá nhân.</p>
         <div style="display:grid;gap:10px;margin-top:12px">
             @foreach ($e['parts'] as $pid => $p)
                 @continue($p['kind'] === 'letter')

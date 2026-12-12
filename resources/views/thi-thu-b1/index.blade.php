@@ -5,22 +5,48 @@
 
 @section('content')
 <section class="b1-dau">
+    <div class="container b1-dau-luoi">
+        <div>
+            <h1>Thi thử tiếng Đức&nbsp;B1</h1>
+            <p>Làm đề như ngày thi thật ngay trên máy tính hoặc điện thoại. Nộp bài là có điểm, đáp án và lời giải thích bằng tiếng Việt.</p>
+            @if ($daMo)
+                <div class="b1-hai-nut"><a class="b1-nut b1-nut-vang" href="{{ route('thi-thu-b1.vao', 'thi-thu') }}">Vào thi thử</a><a class="b1-nut b1-nut-trong" href="{{ route('thi-thu-b1.vao', 'chan-doan') }}">Làm bài chẩn đoán 30 câu</a></div>
+            @else
+                <p class="b1-bao" role="status"><i class="fas fa-clock me-2"></i>Phòng thi sắp mở. Trung tâm sẽ báo cho các lớp khi bắt đầu.</p>
+            @endif
+        </div>
+        {{-- Hình minh hoạ phòng thi, không phải đề thật --}}
+        <div class="b1-may" aria-hidden="true">
+            <div class="b1-may-dau"><b>B1</b><span class="dang">Đọc 1</span><span>Đọc 2</span><span>Đọc 3</span><em>74:20</em></div>
+            <div class="b1-may-than">
+                <div><strong>Markt am Samstag</strong><i></i><i></i><i class="ngan"></i><i></i><i class="vang"></i><i></i><i class="ngan"></i></div>
+                <div><p><u>1</u><b>a</b><b class="chon">b</b><b>c</b></p><p><u>2</u><b class="chon">a</b><b>b</b><b>c</b></p><p><u>3</u><b>a</b><b>b</b><b class="chon">c</b></p><p><u>4</u><b>a</b><b>b</b><b>c</b></p></div>
+            </div>
+            <div class="b1-may-diem"><span>Đạt</span><strong>172 / 225</strong></div>
+        </div>
+    </div>
+</section>
+
+<section class="b1-cau-truc">
     <div class="container">
-        <h1>Thi thử tiếng Đức B1</h1>
-        <p>Làm đề Đọc, Nghe, Viết ngay trên máy tính hoặc điện thoại, có điểm và giải thích sau khi nộp. Dành cho học viên của trung tâm, đăng nhập bằng họ tên và mã PIN được cấp.</p>
-        @unless ($daMo)
-            <p class="b1-bao" role="status"><i class="fas fa-clock me-2"></i>Phòng thi sắp mở. Trung tâm sẽ báo cho các lớp khi bắt đầu.</p>
-        @endunless
+        <h2>Phần thi viết có 225 điểm, cần 135 điểm để đạt</h2>
+        <div class="b1-thuoc">
+            @foreach ([['Đọc', 75, '20 câu'], ['Ngữ pháp', 30, '20 câu'], ['Nghe', 75, '20 câu'], ['Viết', 45, '1 lá thư']] as $i => [$ten, $diem, $tin])
+                <div class="b1-k{{ $i }}" style="flex:{{ $diem }} 1 0"><b>{{ $diem }}</b><span>{{ $ten }}</span><small>{{ $tin }}</small></div>
+            @endforeach
+        </div>
+        <p>Đọc và Ngữ pháp 90 phút, Nghe khoảng 30 phút, Viết 30 phút. Bài Viết chấm theo 3 tiêu chí của thang điểm Zertifikat Deutsch B1.</p>
     </div>
 </section>
 
 <section class="b1-than">
     <div class="container">
+        <h2 class="b1-tieu-de">Bạn muốn làm gì hôm nay?</h2>
         <div class="b1-luoi">
             @foreach ($muc as $khoa => $m)
-                <article class="b1-the" id="{{ $khoa }}">
+                <article class="b1-the{{ $loop->first ? ' b1-the-chinh' : '' }}" id="{{ $khoa }}">
                     <i class="fas {{ $m['icon'] }} b1-icon" aria-hidden="true"></i>
-                    <h2>{{ $m['ten'] }}</h2>
+                    <h3>{{ $m['ten'] }}</h3>
                     <p>{{ $m['mo_ta'] }}</p>
                     @if ($daMo)
                         <a class="b1-nut" href="{{ route('thi-thu-b1.vao', $khoa) }}">{{ $m['nut'] }}</a>

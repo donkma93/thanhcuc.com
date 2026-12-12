@@ -6,66 +6,102 @@
     $cuoi = $xong[0]->s ?? null;
 @endphp
 @include('thi-thu-b1.phong.dau', ['o' => 'phong'])
-<section class="gridbg" style="padding-bottom:72px">
-    <div class="wrap" style="padding-top:28px">
-        <p style="color:#A9B4C7;font-size:14px">Xin chào,</p>
-        <h1 style="font-size:32px;margin-top:4px">{{ $toi->name }}</h1>
-        <p style="color:#C9D2E1;margin-top:8px;max-width:620px">Thi thử như thật (Đọc + Ngữ pháp 90 phút, Nghe khoảng 30 phút, Viết 30 phút), hoặc luyện từng phần với đáp án và giải thích ngay. Câu làm sai được gom lại để ôn.</p>
+@php
+    $cl = $lich['conLai'];
+    $dau = $lich['viec'][0] ?? null;
+    $uoc = [];
+    foreach (T::TOI_DA as $k => $max) {
+        $uoc[$k] = $sanSang[$k]['pct'] === null ? null : $sanSang[$k]['pct'] / 100 * $max;
+    }
+    $duSo = !in_array(null, $uoc, true);
+    $tongUoc = array_sum(array_filter($uoc));
+@endphp
+<section class="hero">
+    <div class="wrap hai">
+        <div>
+            <h1>Chào {{ $toi->name }}</h1>
+            <p style="margin-top:12px;font-size:17px;max-width:46ch">
+                @if ($cl !== null && $cl > 0)Còn <b style="color:var(--amber)">{{ $cl }} ngày</b> tới ngày thi.@elseif ($cl === 0)Hôm nay là ngày thi. Chúc bạn thi tốt!@else Làm đề như thi thật, biết ngay mình đang ở đâu.@endif
+                @if ($dau)Việc nên làm trước: {{ mb_strtolower(mb_substr($dau['title'], 0, 1)) . mb_substr($dau['title'], 1) }}, khoảng {{ $dau['minutes'] }} phút.@endif
+            </p>
+            <div class="cum" style="margin-top:22px;gap:10px">
+                @if ($dau && isset($dau['examId']))
+                    <form action="{{ route('thi-thu-b1.bat-dau', $dau['examId']) }}" method="post">@csrf<button class="btn amber to" type="submit">{{ isset($dangLam[$dau['examId']]) ? 'Làm tiếp bài thi' : 'Bắt đầu thi thử' }} {{ H::icon('arrow', 18) }}</button></form>
+                @elseif ($dau)
+                    <a class="btn amber to" href="{{ $dau['href'] }}">Bắt đầu {{ H::icon('arrow', 18) }}</a>
+                @endif
+                <a class="btn trong to" href="#kho-de">Chọn đề thi</a>
+            </div>
+        </div>
+        <div class="bang-trang">
+            @if ($duSo)
+                <div class="hang"><h2 class="h18">Ước tính điểm phần thi viết</h2><span class="head num" style="font-size:30px;font-weight:700">{{ Cham::so(round($tongUoc)) }}<span class="muted" style="font-size:16px"> / {{ Cham::TONG }}</span></span></div>
+            @else
+                <div><h2 class="h18">Bạn đang có bao nhiêu điểm?</h2><p class="s14" style="margin-top:4px">Làm đủ Đọc, Ngữ pháp, Nghe và Viết để thấy điểm ước tính so với mốc đạt.</p></div>
+            @endif
+            @include('thi-thu-b1.phong.manh.thuoc-diem', ['diem' => $uoc])
+            @if ($duSo)<p class="s14">{{ $tongUoc >= Cham::DAT ? 'Theo kết quả gần đây, bạn đang trên mốc đạt ' . Cham::so(round($tongUoc) - Cham::DAT) . ' điểm.' : 'Theo kết quả gần đây, bạn còn thiếu khoảng ' . Cham::so(Cham::DAT - round($tongUoc)) . ' điểm để đạt.' }}</p>@endif
+        </div>
     </div>
 </section>
-<main class="wrap" style="margin-top:-48px;padding-bottom:48px;display:grid;gap:20px">
-    <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-        @foreach ([
-            ['Số đề đã nộp', count($xong), 'doc'],
-            ['Trắc nghiệm lần gần nhất', $cuoi ? Cham::so($cuoi['mc']) . ' / 180' : '—', 'trend'],
-            ['Viết lần gần nhất', isset($cuoi['writing']) ? Cham::so($cuoi['writing']) . ' / 45' : ($cuoi ? 'Chờ chấm' : '—'), 'pen'],
-        ] as [$nhan, $so, $hinh])
-            <div class="card" style="padding:20px;display:flex;gap:14px;align-items:center">
-                <span class="tile" style="background:var(--amber-soft);color:var(--amber-ink)">{{ H::icon($hinh) }}</span>
-                <div><div class="muted s13">{{ $nhan }}</div><div class="head num" style="font-size:22px;font-weight:600">{{ $so }}</div></div>
-            </div>
-        @endforeach
-    </div>
-
+<nav class="mucluc no-print" aria-label="Các mục trong trang"><div class="wrap">
+    <a href="#lich-hoc">Hôm nay</a><a href="#kho-de">Đề thi thử</a><a href="#on-tap">Ôn tập</a><a href="#luyen">Luyện từng phần</a><a href="#tien-bo">Tiến bộ</a><a href="#lich-su">Lịch sử</a>
+</div></nav>
+<main class="wrap trang">
     @include('thi-thu-b1.phong.manh.lich-hoc')
 
-    @if ($on)
-        <section class="card hop" style="border-color:#F1D9AE" aria-labelledby="on-tap">
-            <div class="hang">
-                <h2 id="on-tap">Ôn câu sai · {{ array_sum(array_map(fn ($g) => count($g['items']), $on)) }} câu</h2>
-                <span class="muted" style="font-size:13.5px">Làm đúng 2 lần liên tiếp thì câu rời khỏi bộ ôn</span>
-            </div>
-            <div class="cum" style="gap:10px;margin-top:14px">
-                @foreach (array_slice($on, 0, 8) as $g)
-                    <a class="btn ghost" href="{{ route('thi-thu-b1.luyen', [$g['exam_id'], $g['part_id']]) }}" style="height:auto;padding:10px 14px;flex-direction:column;align-items:flex-start;gap:2px;white-space:normal">
-                        <span>{{ T::PHAN[$g['part_id']] ?? $g['part_id'] }} · <span class="chip amber" style="padding:1px 8px">{{ count($g['items']) }} câu</span></span>
-                        <span class="muted" style="font-size:12.5px;font-weight:500">{{ Kho::ma(Kho::de($g['exam_id'])) }} · câu {{ implode(', ', $g['items']) }}</span>
+    <section class="card hop" aria-labelledby="kho-de">
+        <h2 id="kho-de">Đề thi thử</h2>
+        <p class="muted" style="margin-top:4px">Đủ phần thi viết, có đồng hồ như phòng thi thật. Nộp xong có phiếu điểm ngay.</p>
+        <div class="ds-de">
+            @foreach ($de as $e)
+                @continue(!Kho::tronDe($e))
+                @php $do = isset($dangLam[$e['id']]); $l = $gv ? null : ($lai[$e['id']] ?? null); @endphp
+                <article class="the-de {{ $do ? 'do' : ($l ? 'xong' : '') }}">
+                    <div class="bia"><b>{{ Kho::ma($e) }}</b><span class="s14" style="font-weight:600;text-align:right">{{ $do ? 'Đang làm dở' : ($l === 'thi lại' ? 'Đã thi' : ($l ? 'Đã luyện' : 'Đề mới')) }}</span></div>
+                    <div class="than">
+                        <div>
+                            <h3 style="font-size:17px">{{ $e['title'] }}</h3>
+                            <p class="muted s14" style="margin-top:2px">{{ $e['subtitle'] }}</p>
+                            @if ($gv && !empty($e['status']) && $e['status'] !== 'Đã duyệt')<span class="chip gray" style="margin-top:8px" title="Giáo viên chưa duyệt xong đáp án của đề này">{{ $e['status'] }}</span>@endif
+                            @if (isset($an[$e['id']]))<span class="chip red" style="margin-top:8px" title="{{ $an[$e['id']] }}">Ẩn với học viên</span>@endif
+                        </div>
+                        <div class="gio3"><span style="border-color:#01505A">Đọc, Ngữ pháp 90’</span><span style="border-color:#F57F25">Nghe 30’</span><span style="border-color:#F9D200">Viết 30’</span></div>
+                        @if ($l && !$do)<p class="muted s13">{{ $l === 'thi lại' ? 'Thi lại được, nhưng điểm không tính vào tiến bộ.' : 'Bạn đã xem đáp án một phần, điểm không tính vào tiến bộ.' }}</p>@endif
+                        <form action="{{ route('thi-thu-b1.bat-dau', $e['id']) }}" method="post">@csrf<button class="btn {{ $l && !$do ? 'ghost' : '' }}" type="submit">{{ $do ? 'Làm tiếp' : ($l === 'thi lại' ? 'Thi lại' : 'Bắt đầu thi') }} {{ H::icon('arrow', 18) }}</button></form>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    </section>
+
+    <section class="card hop" aria-labelledby="on-tap">
+        @php $soSai = array_sum(array_map(fn ($g) => count($g['sai']), $on)); $soDung = array_sum(array_map(fn ($g) => count($g['dung']), $on)); @endphp
+        <div class="hang" style="align-items:center">
+            <h2 id="on-tap">Ôn tập cá nhân</h2>
+            @if ($on)
+                <nav class="loc" aria-label="Chọn câu để ôn">
+                    @foreach (['tat' => ['Tất cả', $soSai + $soDung], 'sai' => ['Câu sai', $soSai], 'dung' => ['Câu đúng', $soDung]] as $k => [$ten, $so])
+                        <a href="{{ route('thi-thu-b1.phong', $k === 'tat' ? [] : ['on' => $k]) }}#on-tap" @if ($loaiOn === $k) aria-current="true" @endif>{{ $ten }} <span class="num">{{ $so }}</span></a>
+                    @endforeach
+                </nav>
+            @endif
+        </div>
+        <p class="muted" style="margin-top:6px;max-width:76ch">{{ $on ? 'Mọi câu bạn đã làm đều ở đây, cả sai lẫn đúng, vì câu lần này đúng thì lần sau vẫn có thể sai. Phần nhiều câu sai đứng trước, rồi tới phần lâu chưa làm lại.' : 'Chưa có câu nào. Sau khi bạn thi thử hoặc luyện một phần, mọi câu đã làm, cả đúng lẫn sai, sẽ được gom về đây để ôn lại.' }}</p>
+        @if ($on && !$onHien)<p style="margin-top:14px">{{ $loaiOn === 'sai' ? 'Không còn câu sai nào. Hãy ôn lại các câu đã đúng.' : 'Chưa có câu nào ở nhóm này.' }}</p>@endif
+        @foreach (array_chunk($onHien, 9) as $i => $nhom)
+            @if ($i === 1)<details style="margin-top:14px"><summary class="dam">Xem thêm {{ count($onHien) - 9 }} phần</summary>@endif
+            <div class="ds-on">
+                @foreach ($nhom as $g)
+                    <a class="the-on" href="{{ route('thi-thu-b1.luyen', [$g['exam_id'], $g['part_id']]) }}">
+                        <span class="hang" style="align-items:center;flex-wrap:nowrap"><b>{{ T::PHAN[$g['part_id']] ?? $g['part_id'] }}</b><span class="muted s13 kl">Đề {{ Kho::ma(Kho::de($g['exam_id'])) }}</span></span>
+                        <span class="o-cau num">@foreach ($g['items'] as $n)<span class="{{ in_array($n, $g['sai'], true) ? 'sai' : '' }}" title="Câu {{ $n }}: {{ in_array($n, $g['sai'], true) ? 'đang sai' : 'đã đúng' }}">{{ $n }}</span>@endforeach</span>
+                        <span class="hang s13" style="align-items:center"><span class="muted">Làm gần nhất {{ H::vn($g['luc']) }}</span><span style="color:var(--blue);font-weight:600">Ôn lại →</span></span>
                     </a>
                 @endforeach
             </div>
-        </section>
-    @endif
-
-    <section class="card hop">
-        <h2 id="kho-de">Kho đề thi thử</h2>
-        <p class="muted" style="margin-top:4px">Đề đầy đủ: Đọc + Ngữ pháp, Nghe, Viết.</p>
-        <div style="display:grid;gap:12px;margin-top:16px">
-            @foreach ($de as $e)
-                @continue(!Kho::tronDe($e))
-                @php $do = isset($dangLam[$e['id']]); $l = $lai[$e['id']] ?? null; @endphp
-                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);border-radius:14px">
-                    <span class="tile" style="background:var(--blue-soft);color:var(--blue-ink)">{{ H::icon('book') }}</span>
-                    <div style="flex:1 1 240px">
-                        <div class="head" style="font-weight:600;font-size:16px">{{ $e['title'] }}</div>
-                        <div class="muted" style="font-size:13.5px">{{ $e['subtitle'] }} · {{ Kho::soCau($e) }} câu trắc nghiệm + 1 bài viết · 150 phút</div>
-                    </div>
-                    @if ($gv && !empty($e['status']) && $e['status'] !== 'Đã duyệt')<span class="chip gray" title="Giáo viên chưa duyệt xong đáp án của đề này">{{ $e['status'] }}</span>@endif
-                    @if (isset($an[$e['id']]))<span class="chip red" title="{{ $an[$e['id']] }}">Ẩn với học viên</span>@endif
-                    @if ($do)<span class="chip amber">Đang làm dở</span>@elseif (!$gv && $l)<span class="chip gray" title="{{ T::GHI_CHU_LAI[$l] }}">{{ $l === 'thi lại' ? 'Đã thi · lần sau không tính tiến bộ' : 'Đã luyện · không còn mới' }}</span>@endif
-                    <form action="{{ route('thi-thu-b1.bat-dau', $e['id']) }}" method="post">@csrf<button class="btn" type="submit">{{ $do ? 'Làm tiếp' : 'Bắt đầu' }} {{ H::icon('arrow', 18) }}</button></form>
-                </div>
-            @endforeach
-        </div>
+            @if ($i >= 1 && $loop->last)</details>@endif
+        @endforeach
     </section>
 
     <section class="card hop" aria-labelledby="luyen">

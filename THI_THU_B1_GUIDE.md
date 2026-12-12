@@ -14,7 +14,7 @@ Mọi tài khoản quản trị đều vào được các mục này, gồm xem 
 - `app/Http/Controllers/ThiThuB1Controller.php`, `app/Http/Controllers/ThiThuB1/`
 - `app/Http/Middleware/B1PhongThi.php`, `app/Http/Middleware/B1DuLieuVao.php`, `app/Console/Commands/B1*.php`
 - `config/thi_thu_b1.php`, `routes/thi-thu-b1.php`
-- `database/migrations/2026_12_12_000001_create_thi_thu_b1_tables.php`, `2026_12_12_000002_create_b1_settings_table.php`
+- `database/migrations/2026_12_12_000001_create_thi_thu_b1_tables.php`, `2026_12_12_000002_create_b1_settings_table.php`, `2026_12_13_000001_update_b1_scores_and_review.php`
 - `resources/views/thi-thu-b1/`, `public/thi-thu-b1/`, `public/css/thi-thu-b1.css`
 - `storage/app/b1/`: đề, đáp án, file nghe. Không đưa lên GitHub, không đặt trong `public`.
 
@@ -34,6 +34,12 @@ Ba file cũ chỉ được thêm vài dòng:
 Chưa xong bước 3 và 6 thì trang Thi thử báo "Sắp mở", các trang khác của web không bị ảnh hưởng.
 
 Kiểm tra sau khi tải: mở `https://<tên miền>/storage/app/b1/de-an.json` phải báo lỗi 403 hoặc 404. Nếu thấy nội dung thì tên miền đang trỏ vào thư mục gốc của Laravel và máy chủ bỏ qua `.htaccess`: gỡ ngay gói đề và báo nhà cung cấp hosting.
+
+## Nâng cấp từ bản trước
+Sao lưu cơ sở dữ liệu, tải mã nguồn mới lên, xoá cache như bước 5, rồi mở **Cài đặt phòng thi** và bấm **Cập nhật** (hoặc chạy `php artisan migrate --path=database/migrations/2026_12_13_000001_update_b1_scores_and_review.php`). Bước này tính lại điểm Viết đã chấm theo thang điểm mới và đưa các câu đã làm đúng vào bộ ôn. Chỉ đổi các bảng `b1_*`. Chưa bấm thì phòng thi vẫn chạy.
+
+## Thang điểm
+Theo "Zertifikat Deutsch – Bewertung und Benotung". Bài Viết: 3 tiêu chí, mỗi tiêu chí 5/3/1/0 điểm, tổng × 3, cộng tối đa 2 điểm thưởng vào điểm cuối, tối đa 45. Công thức nằm ở `app/ThiThuB1/Cham.php` và `chamTay` trong `public/thi-thu-b1/phong.js`.
 
 ## Cập nhật đề
 Trên máy có app gốc: `php artisan b1:nhap-de "<đường dẫn>/app/data"`, rồi tải lại thư mục `storage/app/b1`.

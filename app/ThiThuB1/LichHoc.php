@@ -41,6 +41,13 @@ class LichHoc
             $g = $on[0];
             $viec[] = ['kind' => 'review', 'title' => 'Ôn ' . count($g['items']) . ' câu sai · ' . ThongKe::PHAN[$g['part_id']], 'detail' => "Còn $tong câu trong bộ ôn",
                 'href' => route('thi-thu-b1.luyen', [$g['exam_id'], $g['part_id']]), 'minutes' => 15];
+        } else {
+            $cu = $nay->copy()->subDays(3)->format('Y-m-d H:i:s');
+            $g = array_values(array_filter(ThongKe::nhomOn($userId, 'dung'), fn ($g) => $g['luc'] < $cu))[0] ?? null;
+            if ($g) {
+                $viec[] = ['kind' => 'review', 'title' => 'Ôn lại phần đã làm đúng · ' . ThongKe::PHAN[$g['part_id']], 'detail' => 'Đề ' . Kho::ma(Kho::de($g['exam_id'])) . ' · lâu chưa làm lại, kiểm tra xem còn nhớ không',
+                    'href' => route('thi-thu-b1.luyen', [$g['exam_id'], $g['part_id']]), 'minutes' => 15];
+            }
         }
 
         $cachLanCuoi = $lanCuoi ? ($nay->getTimestamp() - Db::ngay($lanCuoi)->getTimestamp()) / 86400 : INF;

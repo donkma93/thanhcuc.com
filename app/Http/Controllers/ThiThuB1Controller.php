@@ -127,9 +127,18 @@ class ThiThuB1Controller extends Controller
     }
 
     /** Trang cài đặt trong quản trị web: tạo bảng, giáo viên, AI. Không cần dòng lệnh. */
+    private function canCapNhat(): bool
+    {
+        try {
+            return !\Illuminate\Support\Facades\DB::table('migrations')->where('migration', '2026_12_13_000001_update_b1_scores_and_review')->exists();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     public function caiDat(?array $moi = null, ?string $loi = null)
     {
-        return view('thi-thu-b1.quan-tri.cai-dat', ['tt' => $this->tinhTrang() + ['duBang' => CaiDat::coBang()], 'moi' => $moi, 'loi' => $loi]);
+        return view('thi-thu-b1.quan-tri.cai-dat', ['tt' => $this->tinhTrang() + ['duBang' => CaiDat::coBang(), 'capNhat' => $this->canCapNhat()], 'moi' => $moi, 'loi' => $loi]);
     }
 
     public function xuLyCaiDat(Request $r)
@@ -141,6 +150,7 @@ class ThiThuB1Controller extends Controller
                 Artisan::call('migrate', ['--path' => [
                     'database/migrations/2026_12_12_000001_create_thi_thu_b1_tables.php',
                     'database/migrations/2026_12_12_000002_create_b1_settings_table.php',
+                    'database/migrations/2026_12_13_000001_update_b1_scores_and_review.php',
                 ], '--force' => true]);
             } catch (\Throwable $e) {
                 report($e);

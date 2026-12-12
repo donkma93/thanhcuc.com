@@ -182,10 +182,21 @@ class LamBaiController extends Controller
 
         return view('thi-thu-b1.phong.man-thi', ['tieuDe' => 'Luyện: ' . $p['title'], 'dl' => [
             'loai' => 'luyen', 'examId' => $exam, 'examTitle' => $e['title'], 'partId' => $part, 'part' => Kho::congKhai($e)['parts'][$part], 'ngheChung' => $chung,
-            'on' => Db::b('review')->where('user_id', $u->id)->where('exam_id', $exam)->where('part_id', $part)->where('retired', false)->orderBy('item_n')->pluck('item_n')->map(fn ($n) => (int) $n),
+            'on' => $this->daLam($u->id, $exam, $part),
             'sau' => $sau ? ['url' => route('thi-thu-b1.luyen', [$exam, $sau], false), 'ten' => $e['parts'][$sau]['name']] : null,
             'kiemTra' => route('thi-thu-b1.luyen', [$exam, $part], false),
         ]]);
+    }
+
+    /** Câu đang sai và câu đã đúng ở những lần làm trước */
+    private function daLam(int $userId, string $exam, string $part): array
+    {
+        $o = ['sai' => [], 'dung' => []];
+        foreach (Db::b('review')->where('user_id', $userId)->where('exam_id', $exam)->where('part_id', $part)->orderBy('item_n')->get(['item_n', 'retired']) as $r) {
+            $o[$r->retired ? 'dung' : 'sai'][] = (int) $r->item_n;
+        }
+
+        return $o;
     }
 
     private function dangThi(int $userId, string $exam): ?int
@@ -201,11 +212,12 @@ class LamBaiController extends Controller
             return response()->json(['error' => 'Bạn đang thi thử đề này. Nộp bài xong rồi luyện.'], 409);
         }
         $ans = Cham::loc(self::json($r)['answers'] ?? []);
+        $truoc = Cham::lanTruoc($u->id, $exam, $part);
         $cau = $kq = [];
         foreach ($p['items'] as $it) {
             $n = $it['n'];
             $kq[$n] = Cham::dung($p, $ans, $n);
-            $cau[] = ['n' => $n, 'given' => $ans[$n] ?? '', 'key' => $p['key'][$n], 'ok' => $kq[$n], 'explain' => $p['explain'][$n] ?? null];
+            $cau[] = ['n' => $n, 'given' => $ans[$n] ?? '', 'key' => $p['key'][$n], 'ok' => $kq[$n], 'truoc' => $truoc[$n] ?? null, 'explain' => $p['explain'][$n] ?? null];
         }
         $dung = count(array_filter($kq));
         $this->ghiLuyen($u->id, $exam, $part, $ans, $dung, $kq);

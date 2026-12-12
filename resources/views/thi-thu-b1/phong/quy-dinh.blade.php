@@ -27,6 +27,24 @@
         <p>Bài Viết được chấm bằng AI (Claude của hãng Anthropic). Phòng thi chỉ gửi <b>đề bài và nội dung bài viết</b>, <b>không gửi họ tên, lớp hay thông tin liên lạc</b>. Vì vậy đừng ghi thông tin cá nhân thật (số điện thoại, địa chỉ) vào bài viết. Nhận xét của AI có thể chưa hoàn toàn chính xác; giáo viên có thể xem lại và sửa điểm.</p>
         <p>Luyện Viết: mỗi học viên được AI chấm tối đa {{ \App\ThiThuB1\CaiDat::vietMoiNgay() }} bài mỗi ngày.</p>
     </section>
+    <section class="card" id="thang-diem">
+        <h2>Thang điểm</h2>
+        <p>Theo bảng "Zertifikat Deutsch – Bewertung und Benotung".</p>
+        <div class="scroll-x"><table class="tbl">
+            <thead><tr><th>Phần</th><th>Câu</th><th>Điểm mỗi câu</th><th>Tối đa</th></tr></thead>
+            <tbody>
+                @foreach ([['Đọc 1', '1–5', '5', 25], ['Đọc 2', '6–10', '5', 25], ['Đọc 3', '11–20', '2,5', 25], ['Ngữ pháp 1', '21–30', '1,5', 15], ['Ngữ pháp 2', '31–40', '1,5', 15], ['Nghe 1', '41–45', '5', 25], ['Nghe 2', '46–55', '2,5', 25], ['Nghe 3', '56–60', '5', 25], ['Viết', '1 bài', '3 tiêu chí × 3', 45], ['Nói (không có trong bài thi thử)', '3 phần', '15 + 30 + 30', 75]] as $h)<tr>@foreach ($h as $o)<td class="num">{{ $o }}</td>@endforeach</tr>@endforeach
+            </tbody>
+        </table></div>
+        <p><b>Bài Viết:</b> chấm 3 tiêu chí, mỗi tiêu chí chỉ có 4 mốc 0, 1, 3 hoặc 5 điểm. Cộng lại rồi nhân 3, tối đa 45.</p>
+        <ul>
+            <li>Nội dung: đủ 4 ý được 5, ba ý được 3, hai ý được 1, một ý hoặc không có được 0.</li>
+            <li>Cách viết thư: thứ tự các ý, nối câu, lời lẽ hợp người nhận, ngày tháng và lời chào.</li>
+            <li>Độ chính xác: cú pháp, dạng từ, chính tả.</li>
+            <li>Bài nổi bật có thể được cộng thêm 1–2 điểm vào tổng, khi không tiêu chí nào dưới 3 điểm và bài chưa đạt tối đa.</li>
+        </ul>
+        <p><b>Đạt:</b> từ 135/225 điểm phần thi viết và từ 45/75 điểm phần Nói. <b>Xếp loại</b> theo tổng 300 điểm: 180–209,5 ausreichend (đạt) · 210–239,5 befriedigend (khá) · 240–269,5 gut (tốt) · 270–300 sehr gut (rất tốt).</p>
+    </section>
     <section class="card">
         <h2>Khi thi thử</h2>
         <ul>

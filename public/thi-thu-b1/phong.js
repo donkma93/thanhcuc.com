@@ -216,7 +216,7 @@
             h('p.serif', { style: 'font-style:italic;font-size:16px' }, part.intro),
             h('article.paper', { style: 'padding:22px 26px' }, doan(part.letter)),
             h('div.card', { style: 'padding:18px' }, h('b', null, 'Viết về 4 ý sau:'), h('ul', { style: 'margin:8px 0 0;padding-left:20px;font-family:var(--f-serif);font-size:16px' }, part.points.map((x) => h('li', null, x))))),
-          h('div.pane-q', { style: 'flex-basis:560px;position:static;max-height:none' },
+          h('div.pane-q', { style: 'flex-basis:560px' },
             h('label', { for: 'letter', style: 'font-weight:600;display:block;margin-bottom:8px' }, 'Bài viết của bạn'), o,
             h('div', { style: 'display:flex;justify-content:space-between;margin-top:8px;font-size:14px;gap:10px' }, h('span.muted', null, st.note || 'Tự động lưu. Tắt kiểm tra chính tả như khi thi thật.'), dem)));
       },
@@ -419,7 +419,7 @@
     };
     document.addEventListener('mouseup', nha);
     document.addEventListener('touchend', nha);
-    addEventListener('scroll', dong, { passive: true });
+    addEventListener('scroll', dong, { passive: true, capture: true }); // cả khi cuộn riêng trong cột đề, cột câu hỏi
     return { tat(v) { if (v) dong(); } };
   }
 
@@ -461,7 +461,7 @@
     return dong;
   }
   function dongHo(nguong) {
-    const t = h('div.t.num'), nhan = h('div', { style: 'font-size:11px;color:#A9B4C7' }, 'Còn lại');
+    const t = h('div.t.num'), nhan = h('div', { style: 'font-size:11px;color:#A8CDD1' }, 'Còn lại');
     const el = h('div.timer', { role: 'timer' }, icon('clock', 20, 'var(--amber)'), h('div', null, nhan, t));
     return { el, nhan(s) { nhan.textContent = s; }, dat(left) {
       const m = hai(Math.floor(left / 60)), s = hai(left % 60);
@@ -522,6 +522,9 @@
     return { el, dongBo };
   }
 
+  /* Máy tính: màn thi vừa khít màn hình, cột đề và cột câu hỏi cuộn riêng, không kéo theo nhau (luật ở phong.css) */
+  const khit = (man, oPhan, chan) => { man.classList.add('khit'); oPhan.classList.add('o-phan'); chan.classList.add('o-chan'); };
+
   /* ===== Thi thử ===== */
   const GOI_Y = { L1: 15, L2: 20, L3: 20, S1: 20, S2: 15 }; // phút gợi ý, tổng 90
 
@@ -577,7 +580,7 @@
     /* Khung */
     const gio = dongHo(300), bao = thanhBao(), baoDong = (x) => { bao.hidden = !x; if (x) bao.replaceChildren(...x); };
     const tabs = blocks.flatMap((b, i) => b.parts.map((p) => ({ i, p, t: tab(exam.parts[p].name, () => sang(p)) })));
-    const dong2 = h('div', { style: 'font-size:12.5px;color:#A9B4C7' });
+    const dong2 = h('div', { style: 'font-size:12.5px;color:#A8CDD1' });
     const nutPhieu = h('button.btn.dark', { type: 'button', 'aria-controls': 'answer-sheet', title: 'Phiếu trả lời: xem và tô nhanh mọi câu của phần thi này', onclick: () => moPhieu(!to2) }, icon('grid', 18), ' ', h('span.hide-sm', null, 'Phiếu trả lời'));
     const nutNop = h('button.btn.amber', { type: 'button', onclick: () => hoiNop() });
     const cd = h('div.in'), oNghe = h('div'), oPhan = h('div'), chan = h('div.wrap', { style: 'display:flex;justify-content:space-between;gap:12px;padding:8px 20px 40px;max-width:1400px' }), oPhieu = h('div');
@@ -589,6 +592,7 @@
         h('nav.tabs', { 'aria-label': 'Các phần thi' }, tabs.map((x) => x.t.el)),
         h('div.exam-ctl', { style: 'display:flex;align-items:center;gap:12px' }, coChu(), gio.el, nutPhieu, nutNop)), bao),
       nhay.el, h('div.instr', null, cd), oNghe, oPhan, oPhieu, chan);
+    khit(man, oPhan, chan);
     const cong = boiVang(null);
 
     function chon(n, v) { answers[n] = v; doi(); capNhat(); }
@@ -688,16 +692,20 @@
     const { part } = dl;
     let answers = {}, kq = null, khung = null;
     const nhay = nutNhay(), oPhan = h('div'), duoi = h('div.wrap', { style: 'max-width:1400px;padding:0 20px 56px' });
-    const oOn = h('div.mode-bar', { hidden: !dl.on.length }, h('div', { style: 'max-width:1400px;margin:0 auto;padding:10px 20px;font-size:14px' }, h('b', null, 'Ôn câu sai:'), ` bạn từng làm sai câu ${dl.on.join(', ')}. Làm đúng 2 lần liên tiếp thì câu đó rời khỏi bộ ôn.`));
+    const { sai, dung: daDung } = dl.on, coOn = sai.length + daDung.length > 0;
+    const oOn = h('div.mode-bar', { hidden: !coOn }, h('div', { style: 'max-width:1400px;margin:0 auto;padding:10px 20px;font-size:14px' }, h('b', null, 'Ôn lại cả phần: '),
+      sai.length > 0 && ['cần chú ý câu ', h('b', { style: 'color:var(--red)' }, sai.join(', ')), ' (đang sai)'], sai.length > 0 && daDung.length > 0 && '; ',
+      daDung.length > 0 && ['câu ', h('b', { style: 'color:var(--green)' }, daDung.join(', ')), ' đã từng đúng, làm lại để chắc là còn nhớ'], '.'));
     const tieu = h('div.head', { style: 'font-weight:600;font-size:15px' }, 'Luyện: ' + part.title);
     man.replaceChildren(
       h('header.gridbg.exam-top', null, h('div.bar', null,
-        h('div', { style: 'display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0' }, h('a', { href: B1.phong, 'aria-label': 'Về trang của tôi', style: 'color:#fff;display:flex' }, logo()), h('div', { style: 'line-height:1.3;min-width:0' }, tieu, h('div', { style: 'font-size:12.5px;color:#A9B4C7' }, dl.examTitle))),
+        h('div', { style: 'display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0' }, h('a', { href: B1.phong, 'aria-label': 'Về trang của tôi', style: 'color:#fff;display:flex' }, logo()), h('div', { style: 'line-height:1.3;min-width:0' }, tieu, h('div', { style: 'font-size:12.5px;color:#A8CDD1' }, dl.examTitle))),
         h('span.chip.green.hide-sm', null, 'Chế độ Luyện · không tính giờ, không tính điểm thi'), coChu(), h('a.btn.dark.sm', { href: B1.phong }, icon('back', 16), ' Trang của tôi'))),
       nhay.el, h('div.instr', null, h('div.in', null, chiDan(part))), oOn,
       part.audio ? h('div', { style: 'max-width:1400px;margin:0 auto;padding:20px 20px 0' }, h('div.card', { style: 'max-width:900px;padding:16px' }, h('audio', { controls: true, preload: 'metadata', src: part.audio, style: 'width:100%' }),
         h('p.muted', { style: 'font-size:13.5px;margin-top:8px' }, `Ở chế độ Luyện được tua và nghe lại thoải mái. Khi thi thử, bài nghe khoá như phòng thi thật: không tua, phát ${part.plays === 1 ? 'một lần' : (part.plays || 2) + ' lần'}${part.playsNote ? ` (${part.playsNote.toLowerCase()})` : ''}.${dl.ngheChung ? ' File này dùng chung cho cả 3 phần Nghe: tua đến đoạn của phần này.' : ''}`))) : '',
       oPhan, duoi);
+    khit(man, oPhan, duoi);
     boiVang({ exam: dl.examId, part: dl.partId });
 
     const nut = h('button.btn.amber', { type: 'button', onclick: kiemTra }), dem = h('span.muted.num'), loi = h('span.alert.err', { hidden: true });
@@ -706,7 +714,9 @@
     function ve() {
       khung = phan(part, { answers, chon: (n, v) => { if (!kq) { answers[n] = v; } capNhat(); }, marks: kq && Object.fromEntries(kq.items.map((i) => [i.n, i.ok])), phrases: kq && kq.phrases });
       oPhan.replaceChildren(khung.el);
-      oOn.hidden = !dl.on.length || !!kq;
+      oOn.hidden = !coOn || !!kq;
+      man.classList.toggle('khit', !kq);
+      man.classList.toggle('co-kq', !!kq);
       nut.replaceChildren(icon('check', 18), ' Kiểm tra');
       duoi.replaceChildren(kq ? ketQua() : h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, nut, dem, loi));
       capNhat();
@@ -736,15 +746,18 @@
       return `${v}) ${o ? o.text : ''}`;
     }
     function ketQua() {
+      const quen = kq.items.filter((r) => r.truoc === true && !r.ok).map((r) => r.n);
       return h('section.card', { id: 'ket-qua-luyen', style: 'padding:20px;scroll-margin-top:100px' },
         h('div', { style: 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between' },
-          h('div', null, h('h2', null, `Đúng ${kq.correct}/${kq.total} câu`), h('p.muted', { style: 'font-size:14px' }, (kq.phrases.length ? 'Câu chứa đáp án được tô vàng trong bài, có số câu nhỏ ở đầu. ' : '') + (kq.correct < kq.total ? 'Câu sai đã được thêm vào bộ ôn.' : ''))),
+          h('div', null, h('h2', null, `Đúng ${kq.correct}/${kq.total} câu`), h('p.muted', { style: 'font-size:14px' }, (kq.phrases.length ? 'Câu chứa đáp án được tô vàng trong bài, có số câu nhỏ ở đầu. ' : '') + 'Cả câu đúng và câu sai đều nằm trong bộ ôn.'),
+            quen.length > 0 && h('p.alert.err', { style: 'margin-top:8px' }, `Câu ${quen.join(', ')}: lần trước đúng, lần này sai. Xem kỹ giải thích các câu này.`)),
           h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('button.btn.ghost', { type: 'button', onclick: () => { answers = {}; kq = null; ve(); scrollTo({ top: 0 }); } }, 'Làm lại phần này'), dl.sau && h('a.btn', { href: dl.sau.url }, dl.sau.ten + ' ', icon('arrow', 18)))),
         h('div', { style: 'display:grid;gap:10px;margin-top:16px' }, kq.items.map((r) => {
           const it = part.items.find((x) => x.n === r.n), cau = it.stem || (part.kind !== 'headings' && it.text);
           return h('div.fb.' + (r.ok ? 'ok' : 'bad'), null, h('div', { style: 'display:flex;gap:10px;align-items:flex-start' }, h('span.qn.num.' + (r.ok ? 'ok' : 'bad'), null, r.n), h('div', { style: 'flex:1;min-width:0' },
             cau && h('p.serif', { style: 'font-size:15.5px' }, cau),
             h('p', { style: 'font-size:14px;margin-top:2px' }, h('span.muted', null, 'Bạn chọn:'), ' ', h('b', { style: `color:var(--${r.ok ? 'green' : 'red'})` }, nhan(it, r.given)), !r.ok && [' · ', h('span.muted', null, 'Đáp án:'), ' ', h('b', null, nhan(it, r.key))]),
+            r.truoc != null && r.truoc !== r.ok && h('span.chip.' + (r.ok ? 'green' : 'red'), { style: 'margin-top:6px' }, r.ok ? 'Lần trước sai, nay đã đúng' : 'Lần trước đúng, lần này sai'),
             r.explain && h('p', { style: `font-size:14px;white-space:pre-wrap;margin-top:6px;padding:8px 12px;background:var(--${r.ok ? 'ground' : 'amber-soft'});border-radius:10px` }, r.explain),
             h('div', { style: 'display:flex;gap:14px;flex-wrap:wrap;margin-top:4px' },
               !part.audio && $(`mark[data-n="${r.n}"]`, oPhan) && h('button.linkbtn', { type: 'button', onclick: () => $(`mark[data-n="${r.n}"]`, oPhan).scrollIntoView({ behavior: 'smooth', block: 'center' }) }, 'Xem trong bài'),
@@ -769,9 +782,10 @@
     const nutNop = h('button.btn.amber', { type: 'button', onclick: () => hoiNop() }, 'Nộp bài');
     man.replaceChildren(
       h('header.gridbg.exam-top', null, h('div.bar', null,
-        h('div.exam-id', { style: 'display:flex;align-items:center;gap:12px' }, logo(), h('div', { style: 'line-height:1.3' }, h('div.head', { style: 'font-weight:600;font-size:15px' }, 'Bài chẩn đoán'), h('div', { style: 'font-size:12.5px;color:#A9B4C7' }, `30 câu · ${dl.minutes} phút · không tính điểm thi`))),
+        h('div.exam-id', { style: 'display:flex;align-items:center;gap:12px' }, logo(), h('div', { style: 'line-height:1.3' }, h('div.head', { style: 'font-weight:600;font-size:15px' }, 'Bài chẩn đoán'), h('div', { style: 'font-size:12.5px;color:#A8CDD1' }, `30 câu · ${dl.minutes} phút · không tính điểm thi`))),
         h('nav.tabs', { 'aria-label': 'Các phần' }, tabs.map((x) => x.t.el)), h('div.exam-ctl', { style: 'display:flex;align-items:center;gap:12px' }, coChu(), gio.el, nutNop)), bao),
       nhay.el, h('div.instr', null, cd), oNghe, oPhan, chan);
+    khit(man, oPhan, chan);
     // Trình phát gắn một lần, chuyển phần không làm dừng bài nghe
     const pNghe = parts.find((p) => exam.parts[p].audio);
     const nghe = pNghe && !dl.ngheChung ? baiNghe({ exam, parts: [pNghe], partId: () => pNghe, times, doiGio: giu, bayGio: Date.now }) : null;
@@ -830,7 +844,7 @@
       const n = soTu(bai), o = $('#letter');
       if (n < 40 && !confirm(`Bài mới có ${n} từ (nên khoảng 100–150 từ). Vẫn nộp?`)) return;
       nut.disabled = o.readOnly = true;
-      nut.textContent = dl.ai ? 'AI đang chấm… (khoảng 20–40 giây)' : 'Đang nộp…';
+      nut.textContent = dl.ai ? 'AI đang đọc từng câu… (khoảng 1 phút)' : 'Đang nộp…';
       let r;
       try { r = await gui(dl.nop, { writing: bai }); } catch (e) { r = { error: e.dangNhap ? e.message : 'Chưa nộp được. Kiểm tra mạng rồi thử lại.' }; }
       o.readOnly = false;
@@ -858,11 +872,10 @@
     const D = { A: 5, B: 3, C: 1, D: 0 }, muc = (k) => (f.querySelector(`[name=${k}]:checked`) || {}).value;
     const ve = () => {
       const g = [muc('c1'), muc('c2'), muc('c3')], du = g.every(Boolean), raw = du ? g.reduce((s, x) => s + D[x], 0) : 0;
-      const khong = g[0] === 'D' || g[2] === 'D', duocCong = du && raw < 15 && !g.some((x) => x === 'C' || x === 'D');
+      const duocCong = du && raw < 15 && !g.some((x) => x === 'C' || x === 'D');
       $('#b1-cong').disabled = !duocCong;
-      $('#b1-khong').hidden = !khong;
       $('#b1-thieu').hidden = du;
-      $('#b1-diem').textContent = !du ? '–' : khong ? 0 : Math.min(45, (raw + (duocCong ? f.b1.checked + f.b2.checked : 0)) * 3);
+      $('#b1-diem').textContent = !du ? '–' : Math.min(45, raw * 3 + (duocCong ? f.b1.checked + f.b2.checked : 0));
     };
     f.addEventListener('change', ve);
     ve();
@@ -900,7 +913,7 @@
     $$('[data-ai-cham]').forEach((x) => { x.onclick = async () => {
       const cu = x.textContent;
       x.disabled = true;
-      x.textContent = 'AI đang chấm… (khoảng 30 giây)';
+      x.textContent = 'AI đang đọc từng câu… (khoảng 1 phút)';
       let loi;
       try { loi = (await gui(x.dataset.aiCham, { lai: true })).loi; } catch (e) { loi = e.message; }
       if (!loi) return location.reload();

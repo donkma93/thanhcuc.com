@@ -240,7 +240,7 @@ class GiaoVienController extends Controller
             's' => $s,
             'lan' => Db::b('attempts')->where('user_id', $id)->whereNotNull('score')->orderByDesc('submitted_at')->get()->each(fn ($a) => $a->s = json_decode($a->score, true)),
             'luyen' => Db::b('practice')->where('user_id', $id)->orderByDesc('id')->limit(15)->get(),
-            'on' => ThongKe::nhomOn($id),
+            'on' => ThongKe::nhomOn($id, 'tat'),
             'kq' => $kq,
         ] + HocVienController::tienBo($id));
     }
