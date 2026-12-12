@@ -253,3 +253,6 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
     Route::patch('news/{news}/toggle-featured', [\App\Http\Controllers\Admin\NewsController::class, 'toggleFeatured'])->name('news.toggle-featured');
 
 });
+
+// Mô-đun "Thi thử tiếng Đức B1"
+require __DIR__ . '/thi-thu-b1.php';

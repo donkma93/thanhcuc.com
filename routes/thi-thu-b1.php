@@ -1,0 +1,71 @@
+<?php
+
+use App\Http\Controllers\ThiThuB1\GiaoVienController;
+use App\Http\Controllers\ThiThuB1\HocVienController;
+use App\Http\Controllers\ThiThuB1\LamBaiController;
+use App\Http\Controllers\ThiThuB1Controller;
+use App\Http\Middleware\B1PhongThi;
+use App\Http\Middleware\NoCacheHeaders;
+use Illuminate\Support\Facades\Route;
+
+// Mô-đun "Thi thử tiếng Đức B1"
+Route::prefix('thi-thu-tieng-duc-b1')->name('thi-thu-b1.')->group(function () {
+
+    // Ai cũng xem được
+    Route::get('/', [ThiThuB1Controller::class, 'index'])->name('index');
+    Route::get('/vao/{muc}', [ThiThuB1Controller::class, 'vao'])->name('vao');
+    Route::get('/dang-nhap', [ThiThuB1Controller::class, 'dangNhap'])->name('dang-nhap');
+    Route::post('/dang-nhap', [ThiThuB1Controller::class, 'xuLyDangNhap']);
+    Route::post('/dang-xuat', [ThiThuB1Controller::class, 'dangXuat'])->name('dang-xuat');
+    Route::view('/quy-dinh', 'thi-thu-b1.phong.quy-dinh')->name('quy-dinh');
+    Route::get('/ma-phien', fn () => response()->json(['ma' => csrf_token()]))->name('ma-phien');
+
+    // Cài đặt: chỉ tài khoản quản trị của web
+    Route::middleware('admin.auth')->group(function () {
+        Route::get('/cai-dat', [ThiThuB1Controller::class, 'caiDat'])->name('cai-dat');
+        Route::post('/cai-dat', [ThiThuB1Controller::class, 'xuLyCaiDat']);
+    });
+
+    // Đã đăng nhập phòng thi
+    Route::middleware(B1PhongThi::class)->group(function () {
+        Route::get('/phong', [HocVienController::class, 'phong'])->name('phong');
+        Route::post('/ngay-thi', [HocVienController::class, 'ngayThi'])->name('ngay-thi');
+        Route::get('/luyen-viet', [HocVienController::class, 'luyenViet'])->name('luyen-viet');
+        Route::get('/luyen-viet/{id}', [HocVienController::class, 'vietMotDe'])->name('viet');
+        Route::post('/luyen-viet/{id}', [HocVienController::class, 'nopViet']);
+        Route::get('/so-tu', [HocVienController::class, 'soTu'])->name('so-tu');
+        Route::post('/so-tu', [HocVienController::class, 'luuTu']);
+        Route::post('/so-tu/{id}', [HocVienController::class, 'suaTu'])->whereNumber('id')->name('sua-tu');
+        Route::get('/tai-khoan', [HocVienController::class, 'taiKhoan'])->name('tai-khoan');
+        Route::post('/tai-khoan', [HocVienController::class, 'doiPin']);
+        Route::post('/bao-loi', [HocVienController::class, 'baoLoi'])->name('bao-loi');
+
+        Route::post('/bat-dau/{exam}', [LamBaiController::class, 'batDau'])->name('bat-dau');
+        Route::get('/lam-bai/{id}', [LamBaiController::class, 'lam'])->whereNumber('id')->name('lam-bai');
+        Route::post('/lam-bai/{id}/luu', [LamBaiController::class, 'luu'])->whereNumber('id')->name('luu');
+        Route::post('/lam-bai/{id}/nop', [LamBaiController::class, 'nop'])->whereNumber('id')->name('nop');
+        Route::get('/ket-qua/{id}', [LamBaiController::class, 'ketQua'])->whereNumber('id')->name('ket-qua');
+        Route::post('/ket-qua/{id}/ai', [LamBaiController::class, 'ai'])->whereNumber('id')->name('ai');
+        Route::get('/luyen/{exam}/{part}', [LamBaiController::class, 'luyen'])->name('luyen');
+        Route::post('/luyen/{exam}/{part}', [LamBaiController::class, 'kiemTra']);
+        Route::get('/chan-doan', [LamBaiController::class, 'chanDoan'])->name('chan-doan');
+        Route::post('/chan-doan', [LamBaiController::class, 'nopChanDoan']);
+
+        // File nghe: được nhớ tạm trong máy học viên để nghe không bị ngắt
+        Route::get('/am-thanh/{file?}', [LamBaiController::class, 'amThanh'])->where('file', '.*')
+            ->withoutMiddleware(NoCacheHeaders::class)->name('am-thanh');
+    });
+
+    // Giáo viên
+    Route::middleware(B1PhongThi::class . ':gv')->prefix('giao-vien')->name('gv.')->group(function () {
+        Route::get('/', [GiaoVienController::class, 'index'])->name('index');
+        Route::get('/cham/{id}', [GiaoVienController::class, 'cham'])->whereNumber('id')->name('cham');
+        Route::post('/cham/{id}', [GiaoVienController::class, 'luuDiem'])->whereNumber('id');
+        Route::get('/lop', [GiaoVienController::class, 'lop'])->name('lop');
+        Route::get('/bao-cao-tuan', [GiaoVienController::class, 'baoCaoTuan'])->name('bao-cao-tuan');
+        Route::get('/bao-loi', [GiaoVienController::class, 'baoLoi'])->name('bao-loi');
+        Route::post('/bao-loi', [GiaoVienController::class, 'xuLyBaoLoi']);
+        Route::match(['get', 'post'], '/hoc-vien', [GiaoVienController::class, 'hocVien'])->name('hoc-vien');
+        Route::match(['get', 'post'], '/hoc-vien/{id}', [GiaoVienController::class, 'motHocVien'])->whereNumber('id')->name('mot-hoc-vien');
+    });
+});
