@@ -42,9 +42,10 @@
             @else<table class="tbl" style="margin-top:8px"><tbody>@foreach ($luyen as $p)<tr><td>{{ Kho::ma(Kho::de($p->exam_id), $p->exam_id) }} · {{ T::PHAN[$p->part_id] ?? $p->part_id }}</td><td class="num">{{ $p->correct }}/{{ $p->total }}</td><td class="num muted">{{ substr($p->created_at, 5, 11) }}</td></tr>@endforeach</tbody></table>@endif
         </section>
         <section class="card hop20">
-            <h2 class="h18">Câu sai đang ôn · {{ array_sum(array_map(fn ($g) => count($g['items']), $on)) }}</h2>
-            @if (!$on)<p class="muted" style="margin-top:8px">Không có câu nào trong bộ ôn.</p>
-            @else<ul class="s14" style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px">@foreach ($on as $g)<li>{{ Kho::ma(Kho::de($g['exam_id'])) }} · {{ T::PHAN[$g['part_id']] }}: câu {{ implode(', ', $g['items']) }}</li>@endforeach</ul>@endif
+            <h2 class="h18">Bộ ôn · {{ array_sum(array_map(fn ($g) => count($g['sai']), $on)) }} câu đang sai, {{ array_sum(array_map(fn ($g) => count($g['dung']), $on)) }} câu đã đúng</h2>
+            @php $on = array_filter($on, fn ($g) => $g['sai']); @endphp
+            @if (!$on)<p class="muted" style="margin-top:8px">Không có câu nào đang sai.</p>
+            @else<ul class="s14" style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px">@foreach ($on as $g)<li>{{ Kho::ma(Kho::de($g['exam_id'])) }} · {{ T::PHAN[$g['part_id']] }}: câu sai {{ implode(', ', $g['sai']) }}</li>@endforeach</ul>@endif
         </section>
     </div>
 </div>

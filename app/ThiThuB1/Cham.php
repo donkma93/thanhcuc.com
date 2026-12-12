@@ -2,7 +2,7 @@
 
 namespace App\ThiThuB1;
 
-/** Chấm điểm theo bảng điểm telc B1 và ghi bộ ôn câu sai. */
+/** Chấm điểm theo bảng điểm telc B1 và ghi bộ ôn. */
 class Cham
 {
     public const TONG = 225;
@@ -52,21 +52,37 @@ class Cham
 
     public static function duocCong(array $g): bool
     {
-        $raw = self::MUC[$g['c1']] + self::MUC[$g['c2']] + self::MUC[$g['c3']];
-
-        return $raw < 15 && !array_intersect([$g['c1'], $g['c2'], $g['c3']], ['C', 'D']);
+        return self::vietTho($g) < 15 && !array_intersect([$g['c1'], $g['c2'], $g['c3']], ['C', 'D']);
     }
 
-    /** Viết: A/B/C/D = 5/3/1/0; I hoặc III mức D thì 0; cộng tối đa 2; nhân 3; tối đa 45. */
+    /**
+     * Viết, theo "Zertifikat Deutsch – Bewertung und Benotung": 3 tiêu chí, mỗi tiêu chí A/B/C/D = 5/3/1/0.
+     * Tổng × 3, rồi cộng tối đa 2 điểm thưởng vào điểm cuối (không nhân 3). Tối đa 45.
+     */
     public static function viet(array $g): int
     {
-        if ($g['c1'] === 'D' || $g['c3'] === 'D') {
-            return 0;
-        }
-        $raw = self::MUC[$g['c1']] + self::MUC[$g['c2']] + self::MUC[$g['c3']];
         $cong = self::duocCong($g) ? max(0, min(2, (int) $g['bonus'])) : 0;
 
-        return min(45, ($raw + $cong) * 3);
+        return min(45, self::vietTho($g) * 3 + $cong);
+    }
+
+    /** Tổng 3 tiêu chí, chưa nhân 3 (0–15) */
+    public static function vietTho(array $g): int
+    {
+        return self::MUC[$g['c1']] + self::MUC[$g['c2']] + self::MUC[$g['c3']];
+    }
+
+    public static function mucDiem(string $muc): int
+    {
+        return self::MUC[$muc] ?? 0;
+    }
+
+    /** "(5 + 3 + 3) × 3 + 1 = 34" */
+    public static function cachTinhViet(array $g): string
+    {
+        $cong = self::viet($g) - self::vietTho($g) * 3;
+
+        return '(' . implode(' + ', array_map(fn ($k) => self::MUC[$g[$k]], ['c1', 'c2', 'c3'])) . ') × 3' . ($cong ? " + $cong" : '') . ' = ' . self::viet($g);
     }
 
     /** 12.5 → "12,5" */
@@ -75,21 +91,35 @@ class Cham
         return floor($n) == $n ? (string) (int) $n : str_replace('.', ',', number_format($n, 1, '.', ''));
     }
 
-    /** Sai thì vào bộ ôn; đúng 2 lần liên tiếp thì rút khỏi bộ ôn. $kq: [số câu => đúng?] */
+    /**
+     * Bộ ôn giữ mọi câu đã làm, cả đúng lẫn sai (lần này đúng, lần sau vẫn có thể sai).
+     * retired = false: đang sai; đúng 2 lần liên tiếp thì chuyển sang nhóm "đã đúng" (retired = true). wrong_count = 0: chưa sai lần nào.
+     * $kq: [số câu => đúng?]
+     */
     public static function ghiOn(int $userId, string $examId, string $partId, array $kq): void
     {
         $dangCo = Db::b('review')->where('user_id', $userId)->where('exam_id', $examId)->whereIn('item_n', array_keys($kq))->get()->keyBy('item_n');
+        $moi = [];
         foreach ($kq as $n => $dung) {
             $r = $dangCo->get($n);
-            if ($dung) {
-                if ($r && !$r->retired) {
-                    Db::b('review')->where('id', $r->id)->update(['streak' => $r->streak + 1, 'retired' => $r->streak + 1 >= 2, 'updated_at' => Db::luc()]);
-                }
-            } elseif ($r) {
-                Db::b('review')->where('id', $r->id)->update(['streak' => 0, 'retired' => false, 'wrong_count' => $r->wrong_count + 1, 'updated_at' => Db::luc()]);
-            } else {
-                Db::b('review')->insertOrIgnore(['user_id' => $userId, 'exam_id' => $examId, 'part_id' => $partId, 'item_n' => $n, 'updated_at' => Db::luc()]);
+            if (!$r) {
+                $moi[] = ['user_id' => $userId, 'exam_id' => $examId, 'part_id' => $partId, 'item_n' => $n,
+                    'streak' => (int) $dung, 'retired' => $dung, 'wrong_count' => (int) !$dung, 'updated_at' => Db::luc()];
+                continue;
             }
+            Db::b('review')->where('id', $r->id)->update($dung
+                ? ['streak' => $r->streak + 1, 'retired' => $r->retired || $r->streak + 1 >= 2, 'updated_at' => Db::luc()]
+                : ['streak' => 0, 'retired' => false, 'wrong_count' => $r->wrong_count + 1, 'updated_at' => Db::luc()]);
         }
+        if ($moi) {
+            Db::b('review')->insertOrIgnore($moi);
+        }
+    }
+
+    /** Kết quả lần gần nhất của từng câu: [số câu => đúng?]. Gọi trước ghiOn(). */
+    public static function lanTruoc(int $userId, string $examId, string $partId): array
+    {
+        return Db::b('review')->where('user_id', $userId)->where('exam_id', $examId)->where('part_id', $partId)
+            ->pluck('streak', 'item_n')->map(fn ($s) => $s > 0)->all();
     }
 }

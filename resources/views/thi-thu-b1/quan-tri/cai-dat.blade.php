@@ -26,6 +26,13 @@
             <form method="post" action="{{ route('admin.thi-thu-b1.cai-dat') }}" data-mot-lan="Đang tạo…">@csrf<input type="hidden" name="viec" value="bang"><button class="btn">Tạo bảng</button></form>
         </section>
     @else
+        @if ($tt['capNhat'])
+            <section class="card hop20" style="border-color:var(--amber)">
+                <h2 class="h18">Cập nhật dữ liệu cho bản mới</h2>
+                <p class="muted s14" style="margin:6px 0 10px">Tính lại điểm Viết đã chấm theo thang điểm mới và đưa các câu đã làm đúng vào bộ ôn. Chỉ đổi bảng b1_*. Nên sao lưu cơ sở dữ liệu trước.</p>
+                <form method="post" action="{{ route('admin.thi-thu-b1.cai-dat') }}" data-mot-lan="Đang cập nhật…">@csrf<input type="hidden" name="viec" value="bang"><button class="btn">Cập nhật</button></form>
+            </section>
+        @endif
         <section class="card hop20">
             <h2 class="h18">AI chấm Viết</h2>
             <form method="post" action="{{ route('admin.thi-thu-b1.cai-dat') }}" style="display:grid;gap:14px;margin-top:10px">

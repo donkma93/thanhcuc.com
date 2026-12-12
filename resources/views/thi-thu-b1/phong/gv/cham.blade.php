@@ -7,9 +7,9 @@
     $ai = $g['ai'] ?? null;
     $lv = $ai['levels'] ?? $g;
     $tc = [
-        'c1' => ['I · Xử lý các ý (Aufgabenbewältigung)', 'A: đủ 4 ý · B: 3 ý · C: 2 ý · D: 0–1 ý'],
-        'c2' => ['II · Trình bày giao tiếp', 'Thứ tự ý, từ nối, lời lẽ hợp người nhận, ngày tháng, chào mở/kết'],
-        'c3' => ['III · Độ chính xác', 'Cú pháp, hình thái từ, chính tả'],
+        'c1' => ['I · Nội dung: 4 ý (Berücksichtigung der Leitpunkte)', '5: đủ 4 ý · 3: ba ý · 1: hai ý · 0: một ý hoặc không có'],
+        'c2' => ['II · Cách viết thư (Kommunikative Gestaltung)', 'Thứ tự ý, nối câu, lời lẽ hợp người nhận, ngày tháng và lời chào. 5: hoàn toàn phù hợp · 3: nhìn chung phù hợp · 1: khó chấp nhận · 0: không đạt'],
+        'c3' => ['III · Độ chính xác (Formale Richtigkeit)', 'Cú pháp, dạng từ, chính tả. 5: không hoặc rất ít lỗi · 3: lỗi không cản trở hiểu · 1: lỗi ở chỗ quan trọng, khó hiểu · 0: gần như không hiểu được'],
     ];
 @endphp
 <div style="max-width:1400px;margin:0 auto;padding:24px 20px 48px">
@@ -27,8 +27,8 @@
         <div class="pane-q" style="flex-basis:440px;display:grid;gap:16px;align-content:start">
             @if ($ai)
                 <section class="card" style="padding:18px;display:grid;gap:10px">
-                    <h2 style="font-size:17px">{{ str_starts_with($g['grader'], 'AI') ? 'AI đã chấm' : 'Nhận xét của AI' }} · <span class="num">I {{ $lv['c1'] }} · II {{ $lv['c2'] }} · III {{ $lv['c3'] }}{{ $lv['bonus'] ? ' +' . $lv['bonus'] : '' }}</span></h2>
-                    @include('thi-thu-b1.phong.manh.nhan-xet', ['g' => $g, 'y' => $w['points'], 'hienMuc' => false])
+                    <h2 style="font-size:17px">{{ str_starts_with($g['grader'], 'AI') ? 'AI đã chấm' : 'Nhận xét của AI' }} · <span class="num">{{ App\ThiThuB1\Cham::cachTinhViet($lv + ['bonus' => 0]) }}</span></h2>
+                    @include('thi-thu-b1.phong.manh.nhan-xet', ['g' => $g, 'y' => $w['points'], 'hienMuc' => false, 'bai' => (string) $a->writing])
                 </section>
             @endif
             @if ($a->ai_note)<p class="alert err">AI chưa chấm được: {{ $a->ai_note }}</p>@endif
@@ -43,19 +43,18 @@
                     <fieldset style="border:0;padding:0;margin:0">
                         <legend style="font-weight:600">{{ $ten }}</legend>
                         <p class="muted s13" style="margin:2px 0 8px">{{ $mo }}</p>
-                        <div class="level">@foreach (['A', 'B', 'C', 'D'] as $l)<label><input type="radio" name="{{ $k }}" value="{{ $l }}" required @checked(($g[$k] ?? '') === $l)><span>{{ $l }}</span></label>@endforeach</div>
+                        <div class="level">@foreach (['D', 'C', 'B', 'A'] as $l)<label><input type="radio" name="{{ $k }}" value="{{ $l }}" required @checked(($g[$k] ?? '') === $l)><span title="Mức {{ $l }}">{{ App\ThiThuB1\Cham::mucDiem($l) }}</span></label>@endforeach</div>
                     </fieldset>
                 @endforeach
                 <fieldset style="border:0;padding:0;margin:0" id="b1-cong">
                     <legend style="font-weight:600">Điểm cộng</legend>
-                    <p class="muted s13" style="margin:2px 0 8px">Chỉ khi không có mức C/D và chưa đạt AAA.</p>
+                    <p class="muted s13" style="margin:2px 0 8px">Cộng thẳng vào tổng sau khi nhân 3. Chỉ khi không tiêu chí nào dưới 3 điểm và bài chưa đạt tối đa.</p>
                     <label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" name="b1" value="1" @checked(($g['bonus'] ?? 0) >= 1)> +1 từ vựng, cấu trúc phong phú</label>
                     <label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" name="b2" value="1" @checked(($g['bonus'] ?? 0) >= 2)> +1 bài dài, ý đầy đủ</label>
                 </fieldset>
-                <p class="alert err" id="b1-khong" hidden>Tiêu chí I hoặc III mức D: cả bài 0 điểm.</p>
                 <div class="field"><label for="comment">Nhận xét cho học viên</label><textarea id="comment" name="comment" class="input" style="min-height:120px;padding:12px">{{ $g['comment'] ?? '' }}</textarea></div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:14px">
-                    <div><div class="muted s13">Điểm Viết</div><div class="head num" style="font-size:28px;font-weight:600"><span id="b1-diem">–</span> / 45</div><div class="muted" style="font-size:12.5px" id="b1-thieu">Chọn mức cho đủ 3 tiêu chí</div></div>
+                    <div><div class="muted s13">Điểm Viết = tổng 3 tiêu chí × 3</div><div class="head num" style="font-size:28px;font-weight:600"><span id="b1-diem">–</span> / 45</div><div class="muted" style="font-size:12.5px" id="b1-thieu">Chọn mức cho đủ 3 tiêu chí</div></div>
                     <button class="btn" type="submit">Lưu điểm</button>
                 </div>
                 @if (session('b1_loi'))<p class="alert err" role="alert">{{ session('b1_loi') }}</p>@endif

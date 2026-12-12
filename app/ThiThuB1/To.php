@@ -110,4 +110,79 @@ class To
 
         return $out;
     }
+
+    /* ===== Bài Viết: đánh dấu chỗ sai ===== */
+
+    /** Vị trí byte [đầu, cuối] của đoạn trong bài, tìm từ $tu. Khoảng trắng, kiểu ngoặc kép và gạch ngang khác nhau vẫn khớp. */
+    private static function tim(string $bai, string $doan, int $tu = 0): ?array
+    {
+        $doan = trim($doan);
+        if ($doan === '') {
+            return null;
+        }
+        $m = '';
+        foreach (mb_str_split(preg_replace('/\s+/u', ' ', $doan)) as $c) {
+            $m .= $c === ' ' ? '\s+' : (mb_strpos('„“”"', $c) !== false ? '[„“”"]' : (mb_strpos("‚‘’'", $c) !== false ? "[‚‘’']" : (mb_strpos('–—-', $c) !== false ? '[–—\-]' : preg_quote($c, '~'))));
+        }
+        $dau = preg_match('/^[\p{L}\p{N}]/u', $doan) ? '(?<![\p{L}\p{N}])' : '';
+        $cuoi = preg_match('/[\p{L}\p{N}]$/u', $doan) ? '(?![\p{L}\p{N}])' : '';
+
+        return preg_match("~$dau$m$cuoi~u", $bai, $k, PREG_OFFSET_CAPTURE, $tu) ? [$k[0][1], $k[0][1] + strlen($k[0][0])] : null;
+    }
+
+    /** @return array<int, array{0:int,1:int,2:int}> các đoạn [đầu, cuối, thứ tự lỗi] không chồng nhau */
+    private static function viTri(string $chu, array $sai): array
+    {
+        $vung = [];
+        foreach (array_values($sai) as $i => $x) {
+            $tu = 0;
+            while ($p = self::tim($chu, $x, $tu)) {
+                if (!array_filter($vung, fn ($v) => $p[0] < $v[1] && $p[1] > $v[0])) {
+                    $vung[] = [$p[0], $p[1], $i];
+                    break;
+                }
+                $tu = $p[1];
+            }
+        }
+        sort($vung);
+
+        return $vung;
+    }
+
+    /** Một câu, tô các chỗ sai */
+    public static function danhLoi(string $cau, array $sai): string
+    {
+        $out = '';
+        $pos = 0;
+        foreach (self::viTri($cau, $sai) as [$a, $b]) {
+            $out .= e(substr($cau, $pos, $a - $pos)) . '<mark>' . e(substr($cau, $a, $b - $a)) . '</mark>';
+            $pos = $b;
+        }
+
+        return $out . e(substr($cau, $pos));
+    }
+
+    /** Cả bài viết: gạch chỗ sai, chèn cách viết đúng ngay sau. $cau: danh sách câu AI đã xét. */
+    public static function suaBai(string $bai, array $cau): string
+    {
+        $out = '';
+        $pos = 0;
+        foreach ($cau as $c) {
+            $o = self::tim($bai, $c['text'], $pos);
+            if (!$o) {
+                continue;
+            }
+            $out .= e(substr($bai, $pos, $o[0] - $pos));
+            $doan = substr($bai, $o[0], $o[1] - $o[0]);
+            $p = 0;
+            foreach (self::viTri($doan, array_column($c['errors'], 'wrong')) as [$a, $b, $i]) {
+                $out .= e(substr($doan, $p, $a - $p)) . '<del>' . e(substr($doan, $a, $b - $a)) . '</del><ins>' . e($c['errors'][$i]['right']) . '</ins>';
+                $p = $b;
+            }
+            $out .= e(substr($doan, $p));
+            $pos = $o[1];
+        }
+
+        return $out . e(substr($bai, $pos));
+    }
 }

@@ -15,6 +15,9 @@
         .b1-qt .wrap { max-width: none; padding-left: 0; padding-right: 0; }
         .b1-qt .trang { padding-top: 0; padding-bottom: 8px; }
         .b1-qt .gridbg { border-radius: 18px; }
+        .b1-qt .hero { border-radius: 16px; margin-bottom: 16px; }
+        .b1-qt .hero > .wrap { padding: 28px; }
+        .b1-qt h1, .b1-qt h2, .b1-qt h3 { font-weight: 700; margin: 0; }
         .b1-qt .gridbg .wrap { padding-left: 24px; padding-right: 24px; }
         .b1-qt .gridbg + .luoi { padding-left: 16px; padding-right: 16px; }
         @media print { .sidebar, main > .navbar, .messagebox-container { display: none !important; } main { width: 100% !important; } .main-content { box-shadow: none; margin: 0; padding: 0; } }

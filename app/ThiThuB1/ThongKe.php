@@ -10,6 +10,7 @@ class ThongKe
         'S1' => 'Ngữ pháp 1', 'S2' => 'Ngữ pháp 2', 'H1' => 'Nghe 1', 'H2' => 'Nghe 2', 'H3' => 'Nghe 3',
     ];
     public const KY_NANG = ['L' => 'Đọc', 'S' => 'Ngữ pháp', 'H' => 'Nghe', 'W' => 'Viết'];
+    public const TOI_DA = ['L' => 75, 'S' => 30, 'H' => 75, 'W' => 45]; // điểm tối đa từng kỹ năng, tổng 225
     public const AN_TOAN = 60; // %
     public const GHI_CHU_LAI = [
         'thi lại' => 'Bạn đã thi đề này trước đó nên đã biết đáp án. Điểm lần này không tính vào tiến bộ và mức sẵn sàng.',
@@ -136,23 +137,35 @@ class ThongKe
         return $min;
     }
 
-    /** Câu sai đang ôn, gom theo đề và phần, nhóm nhiều câu đứng trước. */
-    public static function nhomOn(int $userId): array
+    /**
+     * Bộ ôn, gom theo đề và phần: [exam_id, part_id, sai => [số câu], dung => [số câu], luc => lần làm cũ nhất, items].
+     * $loai: "sai" | "dung" | "tat" – chọn nhóm nào vào "items"; phần không có câu thuộc nhóm đó thì bỏ qua.
+     * Phần nhiều câu sai đứng trước, rồi tới phần lâu chưa làm lại.
+     */
+    public static function nhomOn(int $userId, string $loai = 'sai'): array
     {
         $m = [];
         $an = Kho::an();
-        foreach (Db::b('review')->where('user_id', $userId)->where('retired', false)->orderBy('exam_id')->orderBy('part_id')->orderBy('item_n')->get() as $r) {
+        foreach (Db::b('review')->where('user_id', $userId)->orderBy('exam_id')->orderBy('part_id')->orderBy('item_n')->get() as $r) {
             if (array_key_exists($r->exam_id, $an) || !isset(Kho::de($r->exam_id)['parts'][$r->part_id])) {
                 continue; // đề đã ẩn hoặc đã gỡ
             }
             $k = "$r->exam_id/$r->part_id";
-            $m[$k] ??= ['exam_id' => $r->exam_id, 'part_id' => $r->part_id, 'items' => []];
-            $m[$k]['items'][] = (int) $r->item_n;
+            $m[$k] ??= ['exam_id' => $r->exam_id, 'part_id' => $r->part_id, 'sai' => [], 'dung' => [], 'luc' => (string) $r->updated_at];
+            $m[$k][$r->retired ? 'dung' : 'sai'][] = (int) $r->item_n;
+            $m[$k]['luc'] = min($m[$k]['luc'], (string) $r->updated_at);
         }
-        $m = array_values($m);
-        usort($m, fn ($a, $b) => count($b['items']) <=> count($a['items']));
+        $out = [];
+        foreach ($m as $g) {
+            $g['items'] = $loai === 'tat' ? array_merge($g['sai'], $g['dung']) : $g[$loai];
+            sort($g['items']);
+            if ($g['items']) {
+                $out[] = $g;
+            }
+        }
+        usort($out, fn ($a, $b) => (count($b['sai']) <=> count($a['sai'])) ?: strcmp($a['luc'], $b['luc']));
 
-        return $m;
+        return $out;
     }
 
     public static function luyenTotNhat(int $userId): array
