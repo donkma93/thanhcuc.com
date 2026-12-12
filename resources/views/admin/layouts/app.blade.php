@@ -242,6 +242,7 @@
                             </a>
                         </li>
                         
+                        @include('thi-thu-b1.quan-tri.menu')
                         <li class="nav-item mt-2">
                             <small class="text-white-50 px-3">QUẢN LÝ NỘI DUNG</small>
                         </li>

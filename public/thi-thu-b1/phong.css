@@ -207,8 +207,8 @@ mark.hl .hl-n { font: 700 10px var(--f-ui); color: var(--amber-ink); margin-righ
 }
 
 /* Lưới trang: cột không bao giờ rộng hơn màn hình (trang nào tự đặt cột thì vẫn theo trang đó) */
-main { grid-template-columns: minmax(0, 1fr); }
-main > * { min-width: 0; }
+main, .trang, .luoi { grid-template-columns: minmax(0, 1fr); }
+main > *, .trang > *, .luoi > * { min-width: 0; }
 
 /* Cỡ chữ trong màn thi (nút AA) */
 /* zoom phóng cả bề rộng, nên thu bề rộng lại tương ứng để không tràn ngang */

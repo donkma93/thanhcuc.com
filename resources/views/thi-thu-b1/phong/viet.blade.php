@@ -10,7 +10,7 @@
         <p class="muted s14">Antworten Sie auf den Brief. Schreiben Sie etwas zu den vier Punkten, mit passender Einleitung, Schluss, Datum und Anrede. Khoảng 100–150 từ, 30 phút.</p>
     </div>
     <div id="b1-man" style="display:grid;gap:18px"></div>
-    <script type="application/json" id="b1-dl">{{ H::json(['loai' => 'viet', 'id' => $toi->id . '-' . $t['id'], 'part' => Kho::phanViet($t), 'ai' => AiCham::bat(), 'con' => $con, 'moiNgay' => config('thi_thu_b1.viet_moi_ngay'), 'nop' => route('thi-thu-b1.viet', $t['id'], false)]) }}</script>
+    <script type="application/json" id="b1-dl">{{ H::json(['loai' => 'viet', 'id' => $toi->id . '-' . $t['id'], 'part' => Kho::phanViet($t), 'ai' => AiCham::bat(), 'con' => $con, 'moiNgay' => \App\ThiThuB1\CaiDat::vietMoiNgay(), 'nop' => route('thi-thu-b1.viet', $t['id'], false)]) }}</script>
     @if (count($truoc))
         <section class="card scroll-x" style="padding:18px">
             <h2 style="font-size:17px">Các lần bạn đã viết đề này</h2>

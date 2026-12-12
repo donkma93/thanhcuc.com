@@ -38,10 +38,10 @@ class LamBaiController extends Controller
     public function batDau(Request $r, string $exam)
     {
         $u = $r->attributes->get('b1');
-        $e = Kho::deCho($u->role, $exam);
+        $id = $this->dangThi($u->id, $exam); // đang thi dở thì làm tiếp được, kể cả khi đề vừa bị ẩn
+        $e = $id ? Kho::de($exam) : Kho::deCho($u->role, $exam);
         abort_unless($e && Kho::tronDe($e), 404);
-        $id = Db::b('attempts')->where('user_id', $u->id)->where('exam_id', $exam)->where('status', 'doing')->orderByDesc('id')->value('id')
-            ?? Db::b('attempts')->insertGetId(['user_id' => $u->id, 'exam_id' => $exam, 'status' => 'doing', 'started_at' => Db::luc(),
+        $id ??= Db::b('attempts')->insertGetId(['user_id' => $u->id, 'exam_id' => $exam, 'status' => 'doing', 'started_at' => Db::luc(),
                 'answers' => '{}', 'writing' => '', 'block_times' => '{}', 'retake' => ThongKe::lyDoThiLai($u->id, $exam)]);
 
         return redirect()->route('thi-thu-b1.lam-bai', $id);

@@ -3,7 +3,7 @@
     use App\ThiThuB1\Hien as H;
     $gvien = $toi->role === 'teacher';
     $muc = $gvien
-        ? ['gv.index' => 'Bài cần chấm', 'gv.lop' => 'Lớp học', 'gv.bao-cao-tuan' => 'Báo cáo tuần', 'gv.bao-loi' => 'Báo lỗi đề', 'gv.hoc-vien' => 'Học viên', 'phong' => 'Kho đề', 'luyen-viet' => 'Luyện Viết']
+        ? ['gv.index' => 'Bài cần chấm', 'gv.lop' => 'Lớp học', 'gv.luyen-viet' => 'Bài Luyện Viết', 'gv.bao-cao-tuan' => 'Báo cáo tuần', 'gv.bao-loi' => 'Báo lỗi đề', 'gv.hoc-vien' => 'Học viên', 'phong' => 'Kho đề', 'luyen-viet' => 'Luyện Viết']
         : ['phong' => 'Trang của tôi', 'luyen-viet' => 'Luyện Viết', 'so-tu' => 'Sổ từ'];
 @endphp
 <header class="gridbg no-print">

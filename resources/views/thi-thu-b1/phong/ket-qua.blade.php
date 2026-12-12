@@ -1,6 +1,7 @@
-@extends('thi-thu-b1.phong.khung')
+@extends(App\ThiThuB1\Hien::khung())
 @section('tieu-de', 'Phiếu kết quả')
-@section('noi-dung')
+@section('muc', $toi->role === 'teacher' ? 'gv.index' : 'phong')
+@section('trang')
 @php
     use App\ThiThuB1\{Cham, Hien as H, ThongKe as T, To};
     $co = isset($s['writing']);
@@ -9,7 +10,6 @@
     $gv = $toi->role === 'teacher';
     $w = $e['parts']['W'] ?? [];
 @endphp
-@include('thi-thu-b1.phong.dau', ['o' => $gv ? 'gv.index' : 'phong'])
 <section class="gridbg" style="padding-bottom:80px">
     <div class="wrap" style="padding-top:28px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between">
         <div>
@@ -24,7 +24,7 @@
         </div>
     </div>
 </section>
-<main class="wrap" style="margin-top:-56px;padding-bottom:48px;display:grid;gap:20px">
+<div class="wrap luoi" style="margin-top:-56px;padding-bottom:48px;display:grid;gap:20px">
     <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
         @foreach ([['Leseverstehen (Đọc)', $s['lesen'], 75], ['Sprachbausteine (Ngữ pháp)', $s['sprach'], 30], ['Hörverstehen (Nghe)', $s['hoeren'], 75]] as [$ten, $v, $max])
             <div class="card hop20">
@@ -39,7 +39,7 @@
                 <div class="head num" style="font-size:26px;font-weight:600">{{ Cham::so($s['writing']) }} <span class="muted" style="font-size:15px">/ 45</span></div>
                 <div class="muted s13">I {{ $g['c1'] }} · II {{ $g['c2'] }} · III {{ $g['c3'] }}{{ $g['bonus'] ? " (+{$g['bonus']})" : '' }} ×3 · {{ $g['grader'] }}</div>
             @else
-                <div style="margin-top:8px"><span class="chip gray" @if ($choAi) data-cho-ai="{{ route('thi-thu-b1.ai', $a->id, false) }}" @endif>{{ H::icon('clock', 14) }} {{ $choAi ? 'AI đang chấm, chờ khoảng 1 phút' : 'Giáo viên đang chấm' }}</span></div>
+                <div style="margin-top:8px"><span class="chip gray" @if ($choAi) data-cho-ai="{{ App\ThiThuB1\Hien::r('ai', $a->id, false) }}" @endif>{{ H::icon('clock', 14) }} {{ $choAi ? 'AI đang chấm, chờ khoảng 1 phút' : 'Giáo viên đang chấm' }}</span></div>
             @endif
         </div>
     </div>
@@ -131,6 +131,6 @@
             @endif
         </section>
     @endif
-    <div><a class="btn ghost" href="{{ route($gv ? 'thi-thu-b1.gv.index' : 'thi-thu-b1.phong') }}">{{ H::icon('back', 18) }} Quay lại</a></div>
-</main>
+    <div><a class="btn ghost" href="{{ $gv ? H::r('gv.index') : route('thi-thu-b1.phong') }}">{{ H::icon('back', 18) }} Quay lại</a></div>
+</div>
 @endsection

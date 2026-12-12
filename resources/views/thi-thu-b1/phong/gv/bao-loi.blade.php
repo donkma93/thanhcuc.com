@@ -1,15 +1,15 @@
-@extends('thi-thu-b1.phong.khung')
+@extends(App\ThiThuB1\Hien::khung())
 @section('tieu-de', 'Báo lỗi đề')
-@section('noi-dung')
+@section('muc', 'gv.bao-loi')
+@section('trang')
 @php
     use App\ThiThuB1\{Hien as H, Kho, ThongKe as T};
     $tt = ['open' => ['Chưa xử lý', 'amber'], 'fixed' => ['Đã sửa', 'green'], 'rejected' => ['Không phải lỗi', 'gray']];
 @endphp
-@include('thi-thu-b1.phong.dau', ['o' => 'gv.bao-loi'])
-<main class="wrap trang">
+<div class="wrap trang">
     <div class="hang" style="gap:12px;align-items:flex-end">
         <div><h1>Học viên báo lỗi đề</h1><p class="muted" style="margin-top:4px">{{ $mo }} báo lỗi chưa xử lý. Sửa trong ngân hàng đề (11_Ngan_hang_de_B1.xlsx), nhập lại đề, rồi đánh dấu "Đã sửa".</p></div>
-        <div class="cum" style="gap:6px"><a class="btn sm {{ $tatCa ? 'ghost' : '' }}" href="{{ route('thi-thu-b1.gv.bao-loi') }}">Chưa xử lý</a><a class="btn sm {{ $tatCa ? '' : 'ghost' }}" href="{{ route('thi-thu-b1.gv.bao-loi', ['xem' => 'tat-ca']) }}">Tất cả</a></div>
+        <div class="cum" style="gap:6px"><a class="btn sm {{ $tatCa ? 'ghost' : '' }}" href="{{ App\ThiThuB1\Hien::r('gv.bao-loi') }}">Chưa xử lý</a><a class="btn sm {{ $tatCa ? '' : 'ghost' }}" href="{{ App\ThiThuB1\Hien::r('gv.bao-loi', ['xem' => 'tat-ca']) }}">Tất cả</a></div>
     </div>
     @forelse ($ds as $r)
         @php
@@ -32,7 +32,7 @@
                     @if (!empty($p['explain'][$it['n']]))<p class="muted dong">{{ $p['explain'][$it['n']] }}</p>@endif
                 </div>
             @endif
-            <form method="post" action="{{ route('thi-thu-b1.gv.bao-loi') }}" class="cum">
+            <form method="post" action="{{ App\ThiThuB1\Hien::r('gv.bao-loi') }}" class="cum">
                 @csrf<input type="hidden" name="id" value="{{ $r->id }}">
                 @if ($r->status === 'open')<button class="btn sm" name="status" value="fixed">Đã sửa</button><button class="btn sm ghost" name="status" value="rejected">Không phải lỗi</button>@else<button class="btn sm ghost" name="status" value="open">Mở lại</button>@endif
             </form>
@@ -40,5 +40,5 @@
     @empty
         <div class="card hop"><p class="muted">Không có báo lỗi nào{{ $tatCa ? '' : ' đang chờ' }}.</p></div>
     @endforelse
-</main>
+</div>
 @endsection

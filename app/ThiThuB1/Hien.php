@@ -28,6 +28,46 @@ class Hien
         'out' => '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
     ];
 
+    /** Trang giáo viên dùng chung cho hai nơi: phòng thi (giáo viên) và trang quản trị của web. */
+    public static function quanTri(): bool
+    {
+        return request()->routeIs('admin.*');
+    }
+
+    public static function khung(): string
+    {
+        return self::quanTri() ? 'thi-thu-b1.quan-tri.khung' : 'thi-thu-b1.phong.khung';
+    }
+
+    /** Địa chỉ trang ở đúng nơi đang mở, vd. r('gv.lop') */
+    public static function r(string $ten, $ts = [], bool $tuyetDoi = true): string
+    {
+        return route(self::quanTri() ? 'admin.thi-thu-b1.' . preg_replace('/^gv\./', '', $ten) : 'thi-thu-b1.' . $ten, $ts, $tuyetDoi);
+    }
+
+    /** phong.css bọc trong .b1-qt, để trang giáo viên đẹp như phòng thi mà không đổi giao diện quản trị. */
+    public static function cssQuanTri(): HtmlString
+    {
+        $css = preg_replace('#/\*.*?\*/#s', '', file_get_contents(public_path('thi-thu-b1/phong.css')));
+        $css = preg_replace_callback('/([^{};]+)\{/', function ($m) {
+            $c = trim($m[1]);
+            if ($c[0] === '@' || str_starts_with($c, '::')) {
+                return $m[0];
+            }
+
+            return implode(',', array_map(function ($s) {
+                $s = trim($s);
+                if (in_array($s, [':root', 'html', 'body'], true)) {
+                    return '.b1-qt';
+                }
+
+                return preg_match('/^(html|body)/', $s) ? $s : '.b1-qt ' . $s; // html.print-cards: lúc in phiếu, áp cho cả trang
+            }, explode(',', $c))) . '{';
+        }, $css);
+
+        return new HtmlString($css);
+    }
+
     public static function icon(string $ten, int $co = 20, string $mau = 'currentColor'): HtmlString
     {
         return new HtmlString("<svg width=\"$co\" height=\"$co\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"$mau\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">" . (self::ICON[$ten] ?? '') . '</svg>');

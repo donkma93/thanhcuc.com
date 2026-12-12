@@ -41,10 +41,17 @@ class Kho
         self::$de = null;
     }
 
+    /** Lý do ẩn ghi sẵn trong de-an.json */
+    public static function lyDoAnGoc(string $id): ?string
+    {
+        return self::json('de-an.json')[$id] ?? null;
+    }
+
     /** Đề tạm ẩn với học viên: { "<mã đề>": "lý do" } */
     public static function an(): array
     {
-        return self::json('de-an.json');
+        // Quản trị bấm ẩn/hiện trong web thì theo quản trị, còn lại theo file
+        return array_filter(CaiDat::deAn() + self::json('de-an.json'), fn ($x) => $x !== null);
     }
 
     /** Mặc định bỏ đề đang ẩn; giáo viên xem cả kho. */
@@ -94,7 +101,7 @@ class Kho
 
     public static function urlNghe(string $audio): string
     {
-        return route('thi-thu-b1.am-thanh', [], false) . '/' . ltrim(preg_replace('#^/?audio/#', '', $audio), '/');
+        return Hien::r('am-thanh', [], false) . '/' . ltrim(preg_replace('#^/?audio/#', '', $audio), '/');
     }
 
     public static function soCau(array $e): int

@@ -1,9 +1,9 @@
-@extends('thi-thu-b1.phong.khung')
+@extends(App\ThiThuB1\Hien::khung())
 @section('tieu-de', 'Bài cần chấm')
-@section('noi-dung')
+@section('muc', 'gv.index')
+@section('trang')
 @php use App\ThiThuB1\{AiCham, Cham, Kho}; $ai = AiCham::bat(); @endphp
-@include('thi-thu-b1.phong.dau', ['o' => 'gv.index'])
-<main class="wrap trang" @if (count($sotAi)) data-sot-ai='@json($sotAi->map(fn ($id) => route('thi-thu-b1.ai', $id, false)))' @endif>
+<div class="wrap trang" @if (count($sotAi)) data-sot-ai='@json($sotAi->map(fn ($id) => App\ThiThuB1\Hien::r('ai', $id, false)))' @endif>
     <div>
         <h1>Bài cần chấm</h1>
         <p class="muted" style="margin-top:4px">{{ $cho }} bài Viết đang chờ. Trắc nghiệm đã được chấm tự động.{{ $ai ? ' Bài Viết được AI chấm ngay khi nộp; giáo viên chỉ cần xem lại khi muốn.' : ' AI chấm Viết chưa bật (xem THI_THU_B1_GUIDE.md).' }}</p>
@@ -26,7 +26,7 @@
                             @elseif ($a->ai_note)<span class="chip red" title="{{ $a->ai_note }}">AI lỗi · chờ GV</span>
                             @else<span class="chip amber">{{ $ai ? 'AI đang chấm' : 'Chờ chấm' }}</span>@endif
                         </td>
-                        <td class="kl"><a class="btn sm {{ $co ? 'ghost' : '' }}" href="{{ route('thi-thu-b1.gv.cham', $a->id) }}">{{ $co ? 'Sửa điểm' : 'Chấm' }}</a> <a class="s14" href="{{ route('thi-thu-b1.ket-qua', $a->id) }}">Phiếu</a></td>
+                        <td class="kl"><a class="btn sm {{ $co ? 'ghost' : '' }}" href="{{ App\ThiThuB1\Hien::r('gv.cham', $a->id) }}">{{ $co ? 'Sửa điểm' : 'Chấm' }}</a> <a class="s14" href="{{ App\ThiThuB1\Hien::r('ket-qua', $a->id) }}">Phiếu</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="8" class="muted">Chưa có bài nộp.</td></tr>
@@ -34,5 +34,5 @@
             </tbody>
         </table>
     </section>
-</main>
+</div>
 @endsection

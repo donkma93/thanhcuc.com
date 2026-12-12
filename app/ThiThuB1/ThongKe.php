@@ -140,9 +140,10 @@ class ThongKe
     public static function nhomOn(int $userId): array
     {
         $m = [];
+        $an = Kho::an();
         foreach (Db::b('review')->where('user_id', $userId)->where('retired', false)->orderBy('exam_id')->orderBy('part_id')->orderBy('item_n')->get() as $r) {
-            if (!isset(Kho::de($r->exam_id)['parts'][$r->part_id])) {
-                continue; // đề đã gỡ
+            if (array_key_exists($r->exam_id, $an) || !isset(Kho::de($r->exam_id)['parts'][$r->part_id])) {
+                continue; // đề đã ẩn hoặc đã gỡ
             }
             $k = "$r->exam_id/$r->part_id";
             $m[$k] ??= ['exam_id' => $r->exam_id, 'part_id' => $r->part_id, 'items' => []];

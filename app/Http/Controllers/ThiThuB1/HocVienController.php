@@ -60,7 +60,7 @@ class HocVienController extends Controller
 
     private function conLuot(object $u): ?int
     {
-        return $u->role === 'teacher' ? null : max(0, config('thi_thu_b1.viet_moi_ngay') - AiCham::vietHomNay($u->id));
+        return $u->role === 'teacher' ? null : max(0, \App\ThiThuB1\CaiDat::vietMoiNgay() - AiCham::vietHomNay($u->id));
     }
 
     public function luyenViet(Request $r)
@@ -113,7 +113,7 @@ class HocVienController extends Controller
         }
         try {
             if ($this->conLuot($u) === 0) {
-                $n = config('thi_thu_b1.viet_moi_ngay');
+                $n = \App\ThiThuB1\CaiDat::vietMoiNgay();
 
                 return response()->json(['error' => "Hôm nay bạn đã được AI chấm đủ $n bài Luyện Viết. Ngày mai nộp tiếp nhé."]);
             }

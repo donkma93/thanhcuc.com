@@ -25,7 +25,7 @@
     <section class="card">
         <h2>AI chấm bài Viết</h2>
         <p>Bài Viết được chấm bằng AI (Claude của hãng Anthropic). Phòng thi chỉ gửi <b>đề bài và nội dung bài viết</b>, <b>không gửi họ tên, lớp hay thông tin liên lạc</b>. Vì vậy đừng ghi thông tin cá nhân thật (số điện thoại, địa chỉ) vào bài viết. Nhận xét của AI có thể chưa hoàn toàn chính xác; giáo viên có thể xem lại và sửa điểm.</p>
-        <p>Luyện Viết: mỗi học viên được AI chấm tối đa {{ config('thi_thu_b1.viet_moi_ngay') }} bài mỗi ngày.</p>
+        <p>Luyện Viết: mỗi học viên được AI chấm tối đa {{ \App\ThiThuB1\CaiDat::vietMoiNgay() }} bài mỗi ngày.</p>
     </section>
     <section class="card">
         <h2>Khi thi thử</h2>

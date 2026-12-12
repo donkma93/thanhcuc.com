@@ -12,9 +12,15 @@ use Illuminate\Support\Facades\Log;
  */
 class AiCham
 {
-    public static function bat(): bool
+    public static function coKhoa(): bool
     {
         return (string) config('thi_thu_b1.ai_key') !== '';
+    }
+
+    /** Có khoá và quản trị không tạm dừng */
+    public static function bat(): bool
+    {
+        return self::coKhoa() && !CaiDat::aiTamDung();
     }
 
     public static function moHinh(): string
@@ -78,7 +84,7 @@ class AiCham
                 'ai' => ['model' => self::moHinh(), 'points' => [], 'reasons' => ['c1' => 'Không có bài viết.', 'c2' => '', 'c3' => ''], 'fixes' => [], 'tips' => '']];
         }
         if (!self::bat()) {
-            throw new AiLoi('AI chấm Viết chưa bật (chưa có khoá API).');
+            throw new AiLoi('AI chấm Viết đang tắt.');
         }
         $y = [];
         foreach ($part['points'] as $i => $p) {
@@ -179,7 +185,7 @@ class AiCham
     public static function lanThi(int $id, bool $lai = false): ?string
     {
         if (!self::bat()) {
-            return 'AI chấm Viết chưa bật (chưa có khoá API).';
+            return 'AI chấm Viết đang tắt.';
         }
         $a = Db::b('attempts')->where('id', $id)->first();
         if (!$a || $a->status === 'doing' || !$a->score) {

@@ -1,0 +1,1 @@
+<script>window.B1 = { maPhien: @json(route('thi-thu-b1.ma-phien', [], false)), soTu: @json(route('thi-thu-b1.so-tu', [], false)), baoLoi: @json(route('thi-thu-b1.bao-loi', [], false)), phong: @json(route('thi-thu-b1.phong', [], false)), dangNhap: @json(route('thi-thu-b1.dang-nhap')) };</script>

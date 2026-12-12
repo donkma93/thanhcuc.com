@@ -9,7 +9,7 @@
         <p class="muted" style="margin-top:4px;max-width:760px">
             Mỗi đề là một lá thư theo đúng dạng telc B1: đọc thư, viết thư trả lời đủ 4 ý, khoảng 30 phút.
             {{ $ai ? 'Nộp xong AI chấm ngay theo 3 tiêu chí telc (điểm /45), chỉ ra ý còn thiếu và lỗi cần sửa.' : 'AI chấm chưa bật: bài vẫn được lưu để giáo viên xem.' }}
-            Bạn đã viết {{ count($tot) }}/{{ $tong }} đề.@if ($ai && $con !== null) Mỗi ngày được AI chấm {{ config('thi_thu_b1.viet_moi_ngay') }} bài (hôm nay còn {{ $con }}).@endif
+            Bạn đã viết {{ count($tot) }}/{{ $tong }} đề.@if ($ai && $con !== null) Mỗi ngày được AI chấm {{ \App\ThiThuB1\CaiDat::vietMoiNgay() }} bài (hôm nay còn {{ $con }}).@endif
         </p>
     </div>
     <nav class="cum" style="gap:6px" aria-label="Lọc theo chủ đề">

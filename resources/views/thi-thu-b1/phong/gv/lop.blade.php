@@ -1,20 +1,20 @@
-@extends('thi-thu-b1.phong.khung')
+@extends(App\ThiThuB1\Hien::khung())
 @section('tieu-de', 'Lớp học')
-@section('noi-dung')
+@section('muc', 'gv.lop')
+@section('trang')
 @php
     use App\ThiThuB1\{Db, Hien as H, ThongKe as T};
     $nay = Db::bayGio()->setTime(12, 0)->getTimestamp();
 @endphp
-@include('thi-thu-b1.phong.dau', ['o' => 'gv.lop'])
-<main class="wrap trang">
+<div class="wrap trang">
     <div class="hang" style="gap:12px;align-items:flex-end">
         <div><h1>Lớp học</h1><p class="muted" style="margin-top:4px">Mức sẵn sàng từng kỹ năng của mỗi học viên: trung bình 3 lần thi thử gần nhất (chưa thi thì theo bài luyện).</p></div>
         @if (count($lop) > 1)
-            <nav aria-label="Chọn lớp" class="cum" style="gap:6px">@foreach ($lop as $c)<a href="{{ route('thi-thu-b1.gv.lop') }}?lop={{ rawurlencode($c) }}" class="btn sm {{ $c === $cur ? '' : 'ghost' }}" @if ($c === $cur) aria-current="page" @endif>{{ $c ?: 'Chưa xếp lớp' }}</a>@endforeach</nav>
+            <nav aria-label="Chọn lớp" class="cum" style="gap:6px">@foreach ($lop as $c)<a href="{{ App\ThiThuB1\Hien::r('gv.lop') }}?lop={{ rawurlencode($c) }}" class="btn sm {{ $c === $cur ? '' : 'ghost' }}" @if ($c === $cur) aria-current="page" @endif>{{ $c ?: 'Chưa xếp lớp' }}</a>@endforeach</nav>
         @endif
     </div>
     @if (!$hang)
-        <div class="card hop"><p class="muted">Chưa có học viên. Tạo tài khoản ở trang <a href="{{ route('thi-thu-b1.gv.hoc-vien') }}">Học viên</a>.</p></div>
+        <div class="card hop"><p class="muted">Chưa có học viên. Tạo tài khoản ở trang <a href="{{ App\ThiThuB1\Hien::r('gv.hoc-vien') }}">Học viên</a>.</p></div>
     @else
         <section class="card hop20" aria-labelledby="tong-lop">
             <h2 id="tong-lop" class="h18">Lớp {{ $cur ?: 'chưa xếp lớp' }} · {{ count($hang) }} học viên · {{ $hd7 }} hoạt động trong 7 ngày</h2>
@@ -38,7 +38,7 @@
                 <tbody>
                     @foreach ($hang as $h)
                         <tr>
-                            <td style="font-weight:600"><a href="{{ route('thi-thu-b1.gv.mot-hoc-vien', $h['s']->id) }}">{{ $h['s']->name }}</a></td>
+                            <td style="font-weight:600"><a href="{{ App\ThiThuB1\Hien::r('gv.mot-hoc-vien', $h['s']->id) }}">{{ $h['s']->name }}</a></td>
                             <td class="num">{{ count($h['hist']) }}</td>
                             <td class="num">{{ $h['luyen'] }}</td>
                             <td class="num kl">@if ($h['cuoi']){{ H::ngay($h['cuoi']) }}@else<span class="muted">chưa vào</span>@endif</td>
@@ -48,12 +48,12 @@
                                 <td class="num">@if ($v === null)<span class="muted">—</span>@else<span class="chip {{ $lv['cls'] }}" title="{{ $lv['label'] }}">@if ($lv['cls'] !== 'green'){{ H::icon('alert', 12) }}@endif{{ T::pc($v) }}</span>@endif</td>
                             @endforeach
                             <td>@if ($h['yeu']){{ T::PHAN[$h['yeu'][0]] }} <span class="muted num">({{ T::pc($h['yeu'][1]['pct']) }})</span>@else<span class="muted">—</span>@endif</td>
-                            <td class="kl">@if ($h['baiCuoi'])<a class="s14" href="{{ route('thi-thu-b1.ket-qua', $h['baiCuoi']) }}">Bài gần nhất</a>@endif</td>
+                            <td class="kl">@if ($h['baiCuoi'])<a class="s14" href="{{ App\ThiThuB1\Hien::r('ket-qua', $h['baiCuoi']) }}">Bài gần nhất</a>@endif</td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </section>
     @endif
-</main>
+</div>
 @endsection

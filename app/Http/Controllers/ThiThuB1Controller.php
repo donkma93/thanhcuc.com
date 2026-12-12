@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\ThiThuB1\AiCham;
+use App\ThiThuB1\CaiDat;
 use App\ThiThuB1\Db;
 use App\ThiThuB1\Kho;
 use App\ThiThuB1\TaiKhoan;
@@ -34,7 +35,7 @@ class ThiThuB1Controller extends Controller
             }
         }
 
-        return ['bang' => $bang, 'gv' => $gv, 'de' => count($de), 'viet' => count(Kho::viet()), 'thieuNghe' => array_keys($thieuNghe), 'ai' => AiCham::bat(),
+        return ['bang' => $bang, 'gv' => $gv, 'de' => count($de), 'viet' => count(Kho::viet()), 'thieuNghe' => array_keys($thieuNghe), 'ai' => AiCham::coKhoa(),
             'xong' => $bang && $gv > 0 && count($de) > 0];
     }
 
@@ -115,34 +116,50 @@ class ThiThuB1Controller extends Controller
         return redirect()->route('thi-thu-b1.dang-nhap');
     }
 
-    /** Trang cài đặt cho quản trị web: tạo bảng và tài khoản giáo viên đầu tiên, không cần dòng lệnh. */
-    public function caiDat()
+    /** Trang cài đặt trong quản trị web: tạo bảng, giáo viên, AI. Không cần dòng lệnh. */
+    public function caiDat(?array $moi = null, ?string $loi = null)
     {
-        return view('thi-thu-b1.phong.cai-dat', ['tt' => $this->tinhTrang(), 'moi' => null, 'loi' => null]);
+        return view('thi-thu-b1.quan-tri.cai-dat', ['tt' => $this->tinhTrang() + ['duBang' => CaiDat::coBang()], 'moi' => $moi, 'loi' => $loi]);
     }
 
     public function xuLyCaiDat(Request $r)
     {
-        $moi = $loi = null;
-        if ($r->input('viec') === 'bang') {
+        $viec = $r->input('viec');
+        if ($viec === 'bang') {
             // Chỉ chạy file tạo bảng của mô-đun, không đụng migration khác của web
             try {
-                Artisan::call('migrate', ['--path' => 'database/migrations/2026_12_12_000001_create_thi_thu_b1_tables.php', '--force' => true]);
+                Artisan::call('migrate', ['--path' => [
+                    'database/migrations/2026_12_12_000001_create_thi_thu_b1_tables.php',
+                    'database/migrations/2026_12_12_000002_create_b1_settings_table.php',
+                ], '--force' => true]);
             } catch (\Throwable $e) {
                 report($e);
-                $loi = 'Chưa tạo được bảng. Kiểm tra kết nối cơ sở dữ liệu trong .env.';
+
+                return $this->caiDat(null, 'Chưa tạo được bảng. Kiểm tra kết nối cơ sở dữ liệu trong .env.');
             }
-        } elseif ($r->input('viec') === 'gv') {
+
+            return $this->caiDat();
+        }
+        abort_unless(CaiDat::coBang(), 409);
+        if ($viec === 'gv') {
             $ten = mb_substr(TaiKhoan::gonTen($r->input('name')), 0, 80);
             if ($ten === '') {
-                $loi = 'Nhập họ tên giáo viên.';
-            } elseif (TaiKhoan::trungTen($ten)) {
-                $loi = "Đã có tài khoản tên \"$ten\".";
-            } else {
-                $moi = [TaiKhoan::tao($ten, '', 'teacher')];
+                return $this->caiDat(null, 'Nhập họ tên giáo viên.');
             }
+            if (TaiKhoan::trungTen($ten)) {
+                return $this->caiDat(null, "Đã có tài khoản tên \"$ten\".");
+            }
+
+            return $this->caiDat([TaiKhoan::tao($ten, '', 'teacher')]);
+        }
+        if ($viec === 'ai') {
+            $r->validate(['viet_moi_ngay' => 'required|integer|min:0|max:50'], [], ['viet_moi_ngay' => 'số bài mỗi ngày']);
+            CaiDat::ghi('viet_moi_ngay', (string) (int) $r->input('viet_moi_ngay'));
+            CaiDat::ghi('ai_tam_dung', $r->boolean('ai_bat') ? '0' : '1');
+
+            return redirect()->route('admin.thi-thu-b1.cai-dat')->with('success', 'Đã lưu cài đặt AI.');
         }
 
-        return view('thi-thu-b1.phong.cai-dat', ['tt' => $this->tinhTrang(), 'moi' => $moi, 'loi' => $loi]);
+        return $this->caiDat();
     }
 }

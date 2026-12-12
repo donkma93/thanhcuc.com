@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\ThiThuB1\AiCham;
 use App\ThiThuB1\Cham;
 use App\ThiThuB1\Db;
+use App\ThiThuB1\Hien;
 use App\ThiThuB1\Kho;
 use App\ThiThuB1\TaiKhoan;
 use App\ThiThuB1\ThongKe;
@@ -57,7 +58,7 @@ class GiaoVienController extends Controller
         $g = [];
         foreach (['c1', 'c2', 'c3'] as $k) {
             if (!in_array($r->input($k), ['A', 'B', 'C', 'D'], true)) {
-                return redirect()->route('thi-thu-b1.gv.cham', $id)->with('b1_loi', 'Chọn mức A/B/C/D cho cả 3 tiêu chí.');
+                return redirect()->to(Hien::r('gv.cham', $id))->with('b1_loi', 'Chọn mức A/B/C/D cho cả 3 tiêu chí.');
             }
             $g[$k] = $r->input($k);
         }
@@ -70,7 +71,7 @@ class GiaoVienController extends Controller
         $s['writing'] = Cham::viet($g);
         Db::b('attempts')->where('id', $id)->update(['writing_grade' => Db::json($g), 'score' => Db::json($s), 'status' => 'graded', 'graded_at' => Db::luc()]);
 
-        return redirect()->route('thi-thu-b1.gv.index');
+        return redirect()->to(Hien::r('gv.index'));
     }
 
     /* ===== Lớp học ===== */
@@ -176,7 +177,30 @@ class GiaoVienController extends Controller
         Db::b('reports')->where('id', (int) $r->input('id'))
             ->update(['status' => $st, 'resolved_at' => $st === 'open' ? null : Db::luc(), 'resolved_by' => $st === 'open' ? null : $r->attributes->get('b1')->name]);
 
-        return redirect()->back(302, [], route('thi-thu-b1.gv.bao-loi'));
+        return redirect()->back(302, [], Hien::r('gv.bao-loi'));
+    }
+
+    /* ===== Bài Luyện Viết của học viên ===== */
+
+    public function luyenViet(Request $r)
+    {
+        $hv = (int) $r->query('hv');
+
+        return view('thi-thu-b1.phong.gv.luyen-viet', [
+            'ds' => Db::b('writing_practice')->join('b1_users', 'b1_users.id', '=', 'b1_writing_practice.user_id')
+                ->when($hv, fn ($q) => $q->where('b1_writing_practice.user_id', $hv))
+                ->orderByDesc('b1_writing_practice.id')->select(['b1_writing_practice.*', 'b1_users.name', 'b1_users.class_name'])->simplePaginate(50)->withQueryString(),
+            'hv' => $hv ? Db::b('users')->where('id', $hv)->value('name') : null,
+            'de' => array_column(Kho::viet(), null, 'id'),
+        ]);
+    }
+
+    public function xemViet(int $id)
+    {
+        $b = Db::b('writing_practice')->where('id', $id)->first() ?? abort(404);
+
+        return view('thi-thu-b1.phong.gv.xem-viet', ['b' => $b, 't' => Kho::deViet($b->task_id), 'g' => $b->grade ? json_decode($b->grade, true) : null,
+            'chu' => Db::b('users')->where('id', $b->user_id)->first()]);
     }
 
     /* ===== Tài khoản ===== */
@@ -186,7 +210,7 @@ class GiaoVienController extends Controller
     {
         $kq = $r->isMethod('post') ? $this->viec($r) : [];
         if (!empty($kq['chuyen'])) {
-            return redirect()->route('thi-thu-b1.gv.hoc-vien');
+            return redirect()->to(Hien::r('gv.hoc-vien'));
         }
         $nop = Db::b('attempts')->where('status', '!=', 'doing')->groupBy('user_id')->selectRaw('user_id, COUNT(*) AS n')->pluck('n', 'user_id');
         $hv = Db::b('users')->where('role', 'student')->orderByDesc('active')->orderBy('class_name')->orderBy('name')->get()->each(fn ($s) => $s->n = $nop[$s->id] ?? 0);
@@ -207,7 +231,7 @@ class GiaoVienController extends Controller
             $r->merge(['id' => $id]);
             $kq = $this->viec($r);
             if (!empty($kq['chuyen'])) {
-                return $kq['chuyen'] === 'xoa' ? redirect()->route('thi-thu-b1.gv.hoc-vien') : redirect()->route('thi-thu-b1.gv.mot-hoc-vien', $id);
+                return $kq['chuyen'] === 'xoa' ? redirect()->to(Hien::r('gv.hoc-vien')) : redirect()->to(Hien::r('gv.mot-hoc-vien', $id));
             }
         }
         $s = Db::b('users')->where('id', $id)->where('role', 'student')->first() ?? abort(404);
@@ -261,7 +285,7 @@ class GiaoVienController extends Controller
         }
         $o = ['o' => 'tk-' . $u->id];
         $laToi = $u->id == $toi->id;
-        $conGv = $u->role !== 'teacher' || TaiKhoan::soGiaoVien((int) $u->id) > 0;
+        $conGv = Hien::quanTri() || $u->role !== 'teacher' || TaiKhoan::soGiaoVien((int) $u->id) > 0;
         switch ($viec) {
             case 'pin':
                 $pin = TaiKhoan::pinMoi();

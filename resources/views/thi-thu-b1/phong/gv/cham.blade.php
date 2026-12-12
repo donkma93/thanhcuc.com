@@ -1,6 +1,7 @@
-@extends('thi-thu-b1.phong.khung')
+@extends(App\ThiThuB1\Hien::khung())
 @section('tieu-de', 'Chấm bài Viết')
-@section('noi-dung')
+@section('muc', 'gv.index')
+@section('trang')
 @php
     use App\ThiThuB1\AiCham;
     $ai = $g['ai'] ?? null;
@@ -11,8 +12,7 @@
         'c3' => ['III · Độ chính xác', 'Cú pháp, hình thái từ, chính tả'],
     ];
 @endphp
-@include('thi-thu-b1.phong.dau', ['o' => 'gv.index'])
-<main style="max-width:1400px;margin:0 auto;padding:24px 20px 48px">
+<div style="max-width:1400px;margin:0 auto;padding:24px 20px 48px">
     <p class="muted s14">{{ $e['title'] }} · {{ $chu->name }}{{ $chu->class_name ? ' · ' . $chu->class_name : '' }} · nộp {{ $a->submitted_at }}</p>
     <h1 style="font-size:26px;margin-top:4px">Chấm bài Viết</h1>
     <div class="panes" style="padding:18px 0 0">
@@ -33,10 +33,10 @@
             @endif
             @if ($a->ai_note)<p class="alert err">AI chưa chấm được: {{ $a->ai_note }}</p>@endif
             @if (AiCham::bat())
-                <div style="display:grid;gap:8px"><button type="button" class="btn ghost" data-ai-cham="{{ route('thi-thu-b1.ai', $a->id, false) }}">{{ $ai ? 'Chấm lại bằng AI' : 'Chấm bằng AI' }}</button></div>
+                <div style="display:grid;gap:8px"><button type="button" class="btn ghost" data-ai-cham="{{ App\ThiThuB1\Hien::r('ai', $a->id, false) }}">{{ $ai ? 'Chấm lại bằng AI' : 'Chấm bằng AI' }}</button></div>
             @endif
             @if ($ai)<p class="muted" style="font-size:13.5px">Đồng ý với AI thì không cần làm gì. Muốn sửa điểm: chọn mức bên dưới rồi lưu (nhận xét của AI vẫn giữ cho học viên xem).</p>@endif
-            <form method="post" action="{{ route('thi-thu-b1.gv.cham', $a->id) }}" class="card" style="padding:20px;display:grid;gap:18px" id="b1-cham">
+            <form method="post" action="{{ App\ThiThuB1\Hien::r('gv.cham', $a->id) }}" class="card" style="padding:20px;display:grid;gap:18px" id="b1-cham">
                 @csrf
                 <div class="muted" style="font-size:13.5px">4 ý: {{ implode(' · ', $w['points']) }}</div>
                 @foreach ($tc as $k => [$ten, $mo])
@@ -62,5 +62,5 @@
             </form>
         </div>
     </div>
-</main>
+</div>
 @endsection

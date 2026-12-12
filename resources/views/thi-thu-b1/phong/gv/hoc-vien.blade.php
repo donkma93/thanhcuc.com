@@ -1,16 +1,16 @@
-@extends('thi-thu-b1.phong.khung')
+@extends(App\ThiThuB1\Hien::khung())
 @section('tieu-de', 'Học viên')
-@section('noi-dung')
+@section('muc', 'gv.hoc-vien')
+@section('trang')
 @php
     use App\ThiThuB1\Hien as H;
     $dung = $hv->where('active', true)->count();
-    $ve = route('thi-thu-b1.gv.hoc-vien');
+    $ve = App\ThiThuB1\Hien::r('gv.hoc-vien');
     $o = $kq['o'] ?? '';
     $loi = !empty($kq['loi']); // form báo lỗi thì giữ lại chữ đã gõ
     $cu = fn ($viec, $ten) => $o === $viec && $loi ? request()->input($ten) : '';
 @endphp
-@include('thi-thu-b1.phong.dau', ['o' => 'gv.hoc-vien'])
-<main class="wrap trang" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start">
+<div class="wrap trang" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));align-items:start">
     @if ($o === '' && $loi)<p class="alert err" role="alert" style="grid-column:1/-1">{{ $kq['loi'] }}</p>@endif
     <section class="card scroll-x" style="padding:8px;grid-column:1/-1">
         <div class="hang" style="padding:12px 12px 4px;gap:12px">
@@ -27,7 +27,7 @@
             <tbody>
                 @forelse ($hien as $r)
                     <tr @if (!$r->active) style="opacity:.6" @endif>
-                        <td style="font-weight:600"><a href="{{ route('thi-thu-b1.gv.mot-hoc-vien', $r->id) }}">{{ $r->name }}</a></td><td>{{ $r->class_name }}</td><td class="num">{{ $r->n }}</td>
+                        <td style="font-weight:600"><a href="{{ App\ThiThuB1\Hien::r('gv.mot-hoc-vien', $r->id) }}">{{ $r->name }}</a></td><td>{{ $r->class_name }}</td><td class="num">{{ $r->n }}</td>
                         <td><span class="chip {{ $r->active ? 'green' : 'red' }}">{{ $r->active ? 'Đang dùng' : 'Đã khoá' }}</span></td><td class="num">{{ H::ngay($r->created_at, 10) }}</td>
                     </tr>
                 @empty
@@ -76,5 +76,5 @@
         </form>
         @if ($o === 'them-gv')<div>@include('thi-thu-b1.phong.manh.phieu-dang-nhap')</div>@endif
     </section>
-</main>
+</div>
 @endsection
