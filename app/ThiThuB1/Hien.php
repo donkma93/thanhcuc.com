@@ -8,6 +8,7 @@ use Illuminate\Support\HtmlString;
 class Hien
 {
     public const ICON = [
+        'award' => '<circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/>',
         'book' => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
         'head' => '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',
         'pen' => '<path d="M16.5 3.5l4 4L8 20H4v-4z"/><path d="M14 6l4 4"/>',
@@ -51,7 +52,7 @@ class Hien
         $css = preg_replace('#/\*.*?\*/#s', '', file_get_contents(public_path('thi-thu-b1/phong.css')));
         $css = preg_replace_callback('/([^{};]+)\{/', function ($m) {
             $c = trim($m[1]);
-            if ($c[0] === '@' || str_starts_with($c, '::')) {
+            if ($c[0] === '@' || str_starts_with($c, '::') || preg_match('/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/', $c)) { // bước của @keyframes
                 return $m[0];
             }
 

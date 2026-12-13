@@ -6,7 +6,7 @@
 <div class="wrap trang">
     <div>
         <a class="ve" href="{{ H::r('gv.luyen-viet') }}">{{ H::icon('back', 16) }} Bài Luyện Viết</a>
-        <h1 style="margin-top:6px">{{ $chu->name ?? '' }} · {{ $t['code'] ?? $b->task_id }}</h1>
+        <h1 style="margin-top:6px">{{ $chu->name ?? '' }} · {{ isset($t) ? $t['ten'] . ' (' . $t['code'] . ')' : $b->task_id }}</h1>
         <p class="muted">{{ $b->created_at }} · {{ AiCham::soTu($b->text) }} từ · {{ $b->points !== null ? $b->points . '/45 điểm' : 'Chưa chấm' . ($b->error ? ': ' . $b->error : '') }}</p>
     </div>
     @if ($t)<details class="card hop20"><summary class="dam">Đề: {{ $t['topic'] }}</summary>@include('thi-thu-b1.quan-tri.de-viet', ['t' => $t])</details>@endif

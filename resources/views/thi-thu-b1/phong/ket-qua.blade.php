@@ -10,7 +10,7 @@
     $gv = $toi->role === 'teacher';
     $w = $e['parts']['W'] ?? [];
 @endphp
-<section class="hero">
+<section class="hero" @if ($dat) data-mung="{{ $a->id }}" @endif>
     <div class="wrap hai">
         <div>
             <p>{{ $chu }} · {{ $e['title'] }}</p>
@@ -20,6 +20,7 @@
                 Nộp lúc {{ substr(H::ngay($a->submitted_at), 11, 5) }} ngày {{ H::vn((string) $a->submitted_at) }}.
             </p>
             @if ($a->retake)<p style="margin-top:14px;font-size:14px"><span class="chip amber">Thi lại</span> {{ T::GHI_CHU_LAI[$a->retake] ?? '' }}</p>@endif
+            @if ($dat && !$a->retake)<p style="margin-top:16px"><button type="button" class="btn amber no-print" data-in-giay>{{ H::icon('award', 18) }} In giấy chứng nhận thi thử</button></p>@endif
         </div>
         <div class="bang-trang">
             <div class="hang"><h2 class="h18">Tổng điểm phần thi viết</h2><span class="head num" style="font-size:44px;font-weight:700;line-height:1">{{ Cham::so($tong) }}<span class="muted" style="font-size:19px"> / {{ $co ? Cham::TONG : 180 }}</span></span></div>
@@ -28,7 +29,25 @@
         </div>
     </div>
 </section>
-<div class="wrap trang">
+@if ($dat && !$a->retake)
+    {{-- Giấy chứng nhận: chỉ hiện khi in (nút "In giấy chứng nhận") --}}
+    <div class="giay-cn" aria-hidden="true">
+        <div class="giay-vien">
+            <img src="{{ asset('images/logo/thanh-cuc-logo.png') }}" alt="" style="height:70px">
+            <p class="giay-nho">Trung tâm Thanh Cúc · Phòng thi thử tiếng Đức B1</p>
+            <h2 class="giay-to">Giấy chứng nhận thi thử</h2>
+            <p>Chứng nhận học viên</p>
+            <p class="giay-ten">{{ $chu }}</p>
+            <p>đã hoàn thành bài thi thử <b>{{ $e['title'] }}</b><br>vào ngày {{ H::vn((string) $a->submitted_at) }} và <b>đạt {{ Cham::so($tong) }}/{{ Cham::TONG }} điểm</b> (mốc đạt {{ Cham::DAT }}).</p>
+            <table class="giay-diem"><tr>
+                <td>Đọc<b>{{ Cham::so($s['lesen']) }}/75</b></td><td>Ngữ pháp<b>{{ Cham::so($s['sprach']) }}/30</b></td>
+                <td>Nghe<b>{{ Cham::so($s['hoeren']) }}/75</b></td><td>Viết<b>{{ Cham::so($s['writing']) }}/45</b></td>
+            </tr></table>
+            <p class="giay-nho">Giấy này ghi nhận kết quả thi thử tại trung tâm, không thay cho chứng chỉ telc chính thức.</p>
+        </div>
+    </div>
+@endif
+<div class="wrap trang" data-tra-tu="{{ $a->exam_id }}">
     <section class="card hop">
         <h2>Bảng điểm chi tiết</h2>
         <div class="scroll-x" style="margin-top:12px">
