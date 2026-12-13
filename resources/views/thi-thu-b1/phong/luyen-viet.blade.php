@@ -19,11 +19,11 @@
     <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
         @foreach ($de as $t)
             <a href="{{ route('thi-thu-b1.viet', $t['id']) }}" class="card" style="padding:18px;text-decoration:none;color:inherit;display:grid;gap:8px">
-                <div style="display:flex;justify-content:space-between;gap:8px"><b>{{ $t['code'] }}</b>
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><span><b style="font-size:16px">{{ $t['ten'] }}</b><span class="muted s13" style="display:block">{{ $t['code'] }} · {{ $t['topic'] }}</span></span>
                     @if (isset($tot[$t['id']]))<span class="chip green num">{{ $tot[$t['id']] }}/45</span>@else<span class="chip gray">{{ array_key_exists($t['id'], $tot) ? 'Đã viết' : 'Chưa viết' }}</span>@endif
                 </div>
                 <span class="serif" style="font-size:15px">{{ preg_replace('/:$/', '.', $t['intro']) }}</span>
-                <span class="muted s13">{{ $t['topic'] }} · {{ implode(' · ', $t['points']) }}</span>
+                <span class="muted s13">{{ implode(' · ', $t['points']) }}</span>
             </a>
         @endforeach
     </div>

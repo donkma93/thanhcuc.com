@@ -205,10 +205,16 @@
           h('div.tf', { role: 'group', 'aria-label': `Câu ${it.n} đúng hay sai` }, nut(it.n, '+', 'opt', { 'aria-label': 'richtig' }, '+'), nut(it.n, '-', 'opt', { 'aria-label': 'falsch' }, '–'))))));
       },
       letter() {
-        const dem = h('span.num', { style: 'font-weight:600' });
+        const dem = h('span.num', { style: 'font-weight:600' }), mau = h('i'), thanh = h('div.thanh-tu', { 'aria-hidden': 'true' }, mau, h('b', { style: 'left:' + (100 / 180 * 100) + '%' }), h('b', { style: 'left:' + (150 / 180 * 100) + '%' }));
         const o = h('textarea.letter', { id: 'letter', spellcheck: 'false', lang: 'de', placeholder: `Ort, Datum\n\n${loiChao(part.letter || '', part.intro || '')}\n\n…`,
           oninput: () => { st.viet(o.value); ve(); } });
-        const ve = () => { const n = soTu(o.value); dem.textContent = n + ' từ'; dem.style.color = n >= 100 ? 'var(--green)' : 'var(--muted)'; };
+        const ve = () => {
+          const n = soTu(o.value), mauSac = n < 70 ? 'var(--muted)' : n < 100 ? 'var(--orange, #F57F25)' : n <= 160 ? 'var(--green)' : 'var(--orange, #F57F25)';
+          dem.textContent = n + ' từ' + (n < 100 ? ` · còn ${100 - n} từ nữa là đủ` : n <= 160 ? ' · độ dài vừa đẹp' : ' · hơi dài, nên gọn lại');
+          dem.style.color = mauSac;
+          mau.style.width = Math.min(100, n / 180 * 100) + '%';
+          mau.style.background = mauSac;
+        };
         o.value = st.writing || '';
         ve();
         return hai2(
@@ -218,7 +224,8 @@
             h('div.card', { style: 'padding:18px' }, h('b', null, 'Viết về 4 ý sau:'), h('ul', { style: 'margin:8px 0 0;padding-left:20px;font-family:var(--f-serif);font-size:16px' }, part.points.map((x) => h('li', null, x))))),
           h('div.pane-q', { style: 'flex-basis:560px' },
             h('label', { for: 'letter', style: 'font-weight:600;display:block;margin-bottom:8px' }, 'Bài viết của bạn'), o,
-            h('div', { style: 'display:flex;justify-content:space-between;margin-top:8px;font-size:14px;gap:10px' }, h('span.muted', null, st.note || 'Tự động lưu. Tắt kiểm tra chính tả như khi thi thật.'), dem)));
+            thanh,
+            h('div', { style: 'display:flex;justify-content:space-between;margin-top:8px;font-size:14px;gap:10px;flex-wrap:wrap' }, h('span.muted', null, st.note || 'Tự động lưu. Tắt kiểm tra chính tả như khi thi thật.'), dem)));
       },
     };
     dang.gap_mc = dang.gap_bank = dang.gap;
@@ -380,7 +387,7 @@
     let vung = [], chon = null;
     const bar = h('div.hl-bar', { role: 'toolbar', 'aria-label': 'Công cụ với chữ đã chọn', hidden: true, onmousedown: (e) => e.preventDefault() });
     document.body.append(bar);
-    const dong = () => { bar.hidden = true; };
+    const dong = () => { bar.hidden = true; bar.classList.remove('tra'); };
     const son = () => CSS.highlights.set('hv-mark', new Highlight(...vung.filter((r) => r.startContainer.isConnected)));
     const voiVung = (f) => () => { const s = getSelection(); if (s.rangeCount) { f(s.getRangeAt(0)); son(); s.removeAllRanges(); } dong(); };
     const boi = voiVung((r) => vung.push(r.cloneRange()));
@@ -388,9 +395,39 @@
     const luu = async (e) => {
       e.currentTarget.disabled = true;
       let loi = 'Đã lưu vào Sổ từ';
-      try { const r = await gui(B1.soTu, { word: chon.text, context: chon.cau, exam: luyen.exam, part: luyen.part }); if (r.error) loi = r.error; } catch { loi = 'Chưa lưu được'; }
+      try { const r = await gui(B1.soTu, { word: chon.text, context: chon.cau, exam: luyen.exam, part: luyen.part, meaning: chon.nghia || '' }); if (r.error) loi = r.error; } catch { loi = 'Chưa lưu được'; }
+      bar.classList.remove('tra');
       bar.replaceChildren(h('span', { style: 'padding:0 8px' }, loi));
       setTimeout(dong, 1800);
+    };
+    const glosbe = () => open('https://glosbe.com/de/vi/' + encodeURIComponent(chon.text), '_blank', 'noopener,noreferrer');
+    // Tra nghĩa ngay tại chỗ: hiện ô nghĩa thay cho thanh công cụ, đặt lại vị trí cho vừa màn hình
+    const dat = (o) => {
+      bar.hidden = false;
+      const nua = bar.offsetWidth / 2 + 8, cao = bar.offsetHeight;
+      bar.style.left = Math.min(innerWidth - nua, Math.max(nua, o.left + o.width / 2)) + 'px';
+      bar.style.top = (o.top - cao - 10 >= 8 ? o.top - cao - 10 : Math.min(innerHeight - cao - 8, o.bottom + 10)) + 'px';
+    };
+    const dich = async () => {
+      const o = chon.o, hoi = chon;
+      bar.classList.add('tra');
+      bar.replaceChildren(h('div.tra-dang', null, h('span.tra-cham'), ' Đang tra “', hoi.text.slice(0, 40), '”…'));
+      dat(o);
+      let r;
+      try { r = await gui(B1.traTu, { word: hoi.text, context: hoi.cau }); } catch (e) { r = { error: e.message || 'Chưa tra được, thử lại.' }; }
+      if (chon !== hoi || bar.hidden) return; // học viên đã chọn chữ khác
+      if (r.error) {
+        bar.replaceChildren(h('div.tra-loi', null, r.error), h('div.tra-nut', null, h('button', { type: 'button', onclick: glosbe }, 'Mở Glosbe ↗'), h('button', { type: 'button', onclick: dong }, 'Đóng')));
+        return dat(o);
+      }
+      hoi.nghia = [r.goc && r.goc !== hoi.text ? r.goc : '', r.nghia].filter(Boolean).join(': ').slice(0, 300);
+      bar.replaceChildren(
+        h('div.tra-dau', null, h('b', { lang: 'de' }, r.goc || hoi.text), r.loai ? h('span', null, r.loai) : ''),
+        r.nghia ? h('div.tra-nghia', null, r.nghia) : '',
+        r.trong_cau ? h('div.tra-cau', null, h('small', null, 'Trong câu này'), r.trong_cau) : '',
+        r.ghi_chu ? h('div.tra-ghi', null, '💡 ', r.ghi_chu) : '',
+        h('div.tra-nut', null, h('button', { type: 'button', onclick: luu }, '+ Lưu Sổ từ'), h('button', { type: 'button', onclick: glosbe }, 'Glosbe ↗'), h('button', { type: 'button', onclick: dong, 'aria-label': 'Đóng' }, '✕')));
+      dat(o);
     };
     const nha = (ev) => {
       if (bar.contains(ev.target)) return;
@@ -398,28 +435,30 @@
         const s = getSelection();
         if (!s || s.isCollapsed || !s.rangeCount) return dong();
         const r = s.getRangeAt(0), c = r.commonAncestorContainer, goc = c.nodeType === 1 ? c : c.parentElement;
-        if (!goc || !goc.closest('.pane-text, .pane-q, .paper, .ad') || goc.closest('button, select, textarea')) return dong();
+        if (!goc || !goc.closest('.pane-text, .pane-q, .paper, .ad, [data-tra-tu] .serif') || goc.closest('button, select, textarea')) return dong();
         const text = s.toString().trim();
         if (!text || text.length > 300) return dong();
         const day = (goc.closest('p, article, .ad, li, span') || goc).textContent;
-        chon = { text, cau: (day.split(/(?<=[.!?])\s+/).find((x) => x.includes(text.split(/\s+/)[0])) || '').trim().slice(0, 300) };
+        chon = { text, o: r.getBoundingClientRect(), cau: (day.split(/(?<=[.!?])\s+/).find((x) => x.includes(text.split(/\s+/)[0])) || '').trim().slice(0, 300) };
+        bar.classList.remove('tra');
         bar.replaceChildren(...[
+          luyen && B1.traTu && h('button.tra-mo', { type: 'button', title: 'Xem nghĩa tiếng Việt ngay tại đây', onclick: dich }, 'Dịch'),
           duoc && h('button', { type: 'button', onclick: boi }, 'Bôi vàng'),
           duoc && vung.length > 0 && h('button', { type: 'button', onclick: bo }, 'Bỏ bôi'),
-          luyen && h('button', { type: 'button', title: 'Mở từ điển Đức–Việt (Glosbe) ở thẻ mới', onclick: () => open('https://glosbe.com/de/vi/' + encodeURIComponent(chon.text), '_blank', 'noopener,noreferrer') }, 'Tra từ ↗'),
+          luyen && !B1.traTu && h('button', { type: 'button', title: 'Mở từ điển Đức–Việt (Glosbe) ở thẻ mới', onclick: glosbe }, 'Tra từ ↗'),
           luyen && h('button', { type: 'button', onclick: luu }, 'Lưu Sổ từ'),
         ].filter(Boolean));
         if (!bar.childNodes.length) return dong();
-        const o = r.getBoundingClientRect();
         bar.hidden = false;
-        const nua = bar.offsetWidth / 2 + 8;
+        const o = chon.o, nua = bar.offsetWidth / 2 + 8;
         bar.style.left = Math.min(innerWidth - nua, Math.max(nua, o.left + o.width / 2)) + 'px';
         bar.style.top = Math.max(8, o.top - 48) + 'px';
       }, 10);
     };
     document.addEventListener('mouseup', nha);
     document.addEventListener('touchend', nha);
-    addEventListener('scroll', dong, { passive: true, capture: true }); // cả khi cuộn riêng trong cột đề, cột câu hỏi
+    addEventListener('scroll', (e) => { if (!bar.classList.contains('tra') || !bar.contains(e.target)) dong(); }, { passive: true, capture: true }); // cả khi cuộn riêng trong cột đề, cột câu hỏi
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dong(); });
     return { tat(v) { if (v) dong(); } };
   }
 
@@ -833,11 +872,28 @@
     const giu = (s) => { bai = s; trang(() => localStorage.setItem(KHOA, s)); nut.disabled = !s.trim() || (dl.ai && con === 0); };
     const nut = h('button.btn', { type: 'button', onclick: nop }), tin = h('span.muted', { style: 'font-size:14px' }), oViet = h('div', { style: 'display:grid;gap:18px' }), oKq = h('div', { 'aria-live': 'polite' });
     man.replaceChildren(oViet, oKq);
+    boiVang({ exam: 'luyen-viet', part: String(dl.id).split('-').pop().slice(0, 8) });
+    const KGIO = KHOA + '-gio', dongHo = h('button.dong-ho', { type: 'button', onclick: () => { trang(() => (dangDem() ? localStorage.removeItem(KGIO) : localStorage.setItem(KGIO, Date.now()))); chay(); } });
+    const dangDem = () => +(trang(() => localStorage.getItem(KGIO)) || 0);
+    let hen;
+    function chay() {
+      clearInterval(hen);
+      const tick = () => {
+        const bd = dangDem();
+        if (!bd) { dongHo.className = 'dong-ho'; dongHo.replaceChildren(icon('clock', 16), ' Bấm giờ 30 phút như thi thật'); return clearInterval(hen); }
+        const con = Math.round(30 * 60 - (Date.now() - bd) / 1000), m = Math.floor(Math.abs(con) / 60), s = String(Math.abs(con) % 60).padStart(2, '0');
+        dongHo.className = 'dong-ho chay' + (con <= 300 ? ' gap' : '') + (con <= 0 ? ' het' : '');
+        dongHo.replaceChildren(icon('clock', 16), con > 0 ? ` Còn ${m}:${s}` : ` Hết giờ ${m}:${s} trước · thi thật phải dừng bút`, h('small', null, ' · bấm để tắt'));
+      };
+      tick();
+      if (dangDem()) hen = setInterval(tick, 1000);
+    }
+    chay();
     function ve() {
       nut.textContent = dl.ai ? 'Nộp bài và chấm' : 'Nộp bài';
       tin.textContent = !dl.ai ? 'AI chấm chưa bật: bài được lưu để giáo viên xem.' : con == null ? '' : `Hôm nay còn ${con}/${dl.moiNgay} lượt AI chấm.`;
       oViet.hidden = false;
-      oViet.replaceChildren(phan(dl.part, { answers: {}, writing: bai, viet: giu, note: 'Bản nháp tự lưu trên máy này. Tắt kiểm tra chính tả như khi thi thật.' }).el, h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, nut, tin));
+      oViet.replaceChildren(h('div', { style: 'display:flex;justify-content:flex-end' }, dongHo), phan(dl.part, { answers: {}, writing: bai, viet: giu, note: 'Bản nháp tự lưu trên máy này. Tắt kiểm tra chính tả như khi thi thật.' }).el, h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, nut, tin));
       nut.disabled = !bai.trim() || (dl.ai && con === 0);
     }
     async function nop() {
@@ -880,6 +936,66 @@
     f.addEventListener('change', ve);
     ve();
   }
+  /* ===== Pháo giấy khi thi thử đạt (chỉ lần đầu mở phiếu) ===== */
+  function phaoGiay() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const mauGiay = ['#F9D200', '#F57F25', '#3FA7A3', '#01505A', '#ffffff'];
+    for (let i = 0; i < 90; i++) {
+      const g = h('i.giay', { style: `left:${Math.random() * 100}vw;background:${mauGiay[i % 5]};width:${6 + Math.random() * 6}px;height:${8 + Math.random() * 10}px` });
+      document.body.append(g);
+      const x = (Math.random() - 0.5) * 240, xoay = (Math.random() - 0.5) * 1080;
+      g.animate([{ transform: 'translate(0,-20px) rotate(0)', opacity: 1 }, { transform: `translate(${x}px,${innerHeight + 40}px) rotate(${xoay}deg)`, opacity: 0.9 }],
+        { duration: 2200 + Math.random() * 1800, delay: Math.random() * 500, easing: 'cubic-bezier(.2,.6,.4,1)' }).onfinish = () => g.remove();
+    }
+  }
+
+  /* ===== Sổ từ: ôn bằng thẻ lật ===== */
+  function theLat(ds) {
+    const tron = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    let hang = tron(ds.slice()), nho = 0, lat = false;
+    const tong = ds.length, mat = h('div.the-mat'), sau = h('div.the-sau'), the = h('button.the', { type: 'button', 'aria-label': 'Lật thẻ', onclick: () => doi() }, mat, sau);
+    const tien = h('div.the-tien'), dem = h('span.num'), nutCo = h('div.the-nut');
+    const lop = h('div.the-lop', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ôn Sổ từ bằng thẻ lật' },
+      h('div.the-hop', null,
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px' }, h('b', null, 'Ôn bằng thẻ lật'), dem, h('button.linkbtn', { type: 'button', onclick: () => tat() }, 'Đóng ✕')),
+        h('div.the-thanh', null, tien), the,
+        h('p.muted', { style: 'font-size:13px;text-align:center;margin:0' }, 'Bấm vào thẻ hoặc phím cách để lật · → nhớ rồi · ← chưa nhớ'), nutCo));
+    const phim = (e) => { if (e.key === 'Escape') tat(); else if (e.key === ' ') { e.preventDefault(); doi(); } else if (lat && e.key === 'ArrowRight') tiep(true); else if (lat && e.key === 'ArrowLeft') tiep(false); };
+    const tat = () => { lop.remove(); removeEventListener('keydown', phim); };
+    const doi = () => { if (!hang.length) return; lat = !lat; the.classList.toggle('lat', lat); ve(); };
+    const tiep = (thuoc) => { const w = hang.shift(); thuoc ? nho++ : hang.push(w); lat = false; the.classList.remove('lat'); setTimeout(ve, 160); };
+    function ve() {
+      dem.textContent = `${nho}/${tong} từ đã nhớ`;
+      tien.style.width = (nho / tong * 100) + '%';
+      if (!hang.length) {
+        the.hidden = true;
+        nutCo.replaceChildren(h('div', { style: 'text-align:center;display:grid;gap:10px;padding:20px 0' }, h('div', { style: 'font-size:44px' }, '🎉'), h('b', { style: 'font-size:19px' }, `Xong! Bạn đã nhớ cả ${tong} từ.`), h('button.btn', { type: 'button', onclick: () => { hang = tron(ds.slice()); nho = 0; the.hidden = false; ve(); } }, 'Ôn lại từ đầu')));
+        return;
+      }
+      const w = hang[0];
+      mat.replaceChildren(h('small', null, 'Tiếng Đức'), h('div.the-tu', { lang: 'de' }, w.w), w.c ? h('div.the-cau', { lang: 'de' }, '„' + w.c + '“') : '');
+      const nghia = h('div.the-tu', null, w.m || '');
+      sau.replaceChildren(h('small', null, 'Tiếng Việt'), nghia);
+      if (!w.m) {
+        nghia.replaceChildren(h('span.muted', { style: 'font-size:16px' }, 'Chưa ghi nghĩa'));
+        if (B1.traTu) sau.append(h('span.btn.sm.ghost', { role: 'button', tabindex: 0, onclick: async (e) => {
+          e.stopPropagation();
+          e.currentTarget.textContent = 'Đang tra…';
+          const r = await gui(B1.traTu, { word: w.w, context: w.c || '' }).catch(() => ({ error: 'Chưa tra được' }));
+          w.m = r.error ? '' : [r.goc && r.goc !== w.w ? r.goc : '', r.nghia].filter(Boolean).join(': ');
+          if (w.m && w.luu) fetch(w.luu, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').content }, body: new URLSearchParams({ meaning: w.m }) });
+          ve();
+          if (r.error) sau.append(h('span.muted', { style: 'font-size:13px' }, r.error));
+        } }, 'Tra nghĩa bằng AI'));
+      }
+      nutCo.replaceChildren(...(lat ? [h('button.btn.ghost', { type: 'button', onclick: () => tiep(false) }, '← Chưa nhớ'), h('button.btn', { type: 'button', onclick: () => tiep(true) }, 'Nhớ rồi →')] : [h('button.btn.amber', { type: 'button', onclick: doi }, 'Lật thẻ')]));
+    }
+    document.body.append(lop);
+    addEventListener('keydown', phim);
+    ve();
+    the.focus();
+  }
+
   async function choAi(el) { // trang kết quả: nhờ máy chủ gọi AI chấm, xong thì tải lại
     for (let i = 0; i < 30; i++) {
       try { if ((await gui(el.dataset.choAi, {})).xong) return location.reload(); } catch { /* thử lại */ }
@@ -900,8 +1016,18 @@
     }
     $$('[data-bao-loi]').forEach((x) => x.replaceWith(baoLoi(...JSON.parse(x.dataset.baoLoi))));
     $$('[data-cho-ai]').forEach(choAi);
+    const xemLai = $('[data-tra-tu]');
+    if (xemLai) boiVang({ exam: xemLai.dataset.traTu, part: '' });
     $$('[data-sot-ai]').forEach((x) => chamSot(JSON.parse(x.dataset.sotAi)));
     $$('[data-in]').forEach((x) => { x.onclick = () => print(); });
+    $$('[data-the-lat]').forEach((x) => { x.onclick = () => theLat(JSON.parse($('#b1-the').textContent)); });
+    $$('[data-in-giay]').forEach((x) => { x.onclick = () => {
+      document.documentElement.classList.add('print-giay');
+      print();
+      setTimeout(() => document.documentElement.classList.remove('print-giay'), 500);
+    }; });
+    const mung = $('[data-mung]');
+    if (mung && !trang(() => localStorage.getItem('b1-mung-' + mung.dataset.mung))) { trang(() => localStorage.setItem('b1-mung-' + mung.dataset.mung, 1)); phaoGiay(); }
     $$('[data-in-phieu]').forEach((x) => { x.onclick = () => {
       document.documentElement.classList.add('print-cards');
       print();

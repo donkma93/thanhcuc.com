@@ -12,7 +12,7 @@
                 @forelse ($ds as $b)
                     <tr>
                         <td class="num kl">{{ H::ngay($b->created_at) }}</td><td><a href="{{ H::r('gv.mot-hoc-vien', $b->user_id) }}" style="font-weight:600">{{ $b->name }}</a></td><td>{{ $b->class_name }}</td>
-                        <td>{{ $de[$b->task_id]['code'] ?? $b->task_id }}<span class="muted"> · {{ $de[$b->task_id]['topic'] ?? '' }}</span></td><td class="num">{{ AiCham::soTu($b->text) }}</td>
+                        <td>{{ $de[$b->task_id]['ten'] ?? $b->task_id }}<span class="muted"> · {{ $de[$b->task_id]['code'] ?? '' }}</span></td><td class="num">{{ AiCham::soTu($b->text) }}</td>
                         <td>@if ($b->points !== null)<span class="chip {{ $b->points >= 27 ? 'green' : 'amber' }} num">{{ $b->points }}/45</span>@else<span class="chip gray" title="{{ $b->error }}">Chưa chấm</span>@endif</td>
                         <td><a href="{{ H::r('gv.xem-viet', $b->id) }}">Xem</a></td>
                     </tr>

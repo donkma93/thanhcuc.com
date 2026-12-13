@@ -28,7 +28,7 @@
         <h2 class="h18">Đề Luyện Viết ({{ count($viet) }})</h2>
         <div style="margin-top:8px">
             @foreach ($viet as $t)
-                <details style="border-bottom:1px solid var(--line);padding:8px 0"><summary><b>{{ $t['code'] }}</b> · {{ $t['topic'] }}</summary>@include('thi-thu-b1.quan-tri.de-viet', ['t' => $t])</details>
+                <details style="border-bottom:1px solid var(--line);padding:8px 0"><summary><b>{{ $t['ten'] }}</b> · {{ $t['code'] }} · {{ $t['topic'] }}</summary>@include('thi-thu-b1.quan-tri.de-viet', ['t' => $t])</details>
             @endforeach
         </div>
     </section>

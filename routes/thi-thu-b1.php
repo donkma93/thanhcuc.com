@@ -66,6 +66,7 @@ Route::prefix('thi-thu-tieng-duc-b1')->name('thi-thu-b1.')->middleware(B1DuLieuV
         Route::post('/luyen-viet/{id}', [HocVienController::class, 'nopViet']);
         Route::get('/so-tu', [HocVienController::class, 'soTu'])->name('so-tu');
         Route::post('/so-tu', [HocVienController::class, 'luuTu']);
+        Route::post('/tra-tu', [HocVienController::class, 'traTu'])->middleware('throttle:30,1')->name('tra-tu');
         Route::post('/so-tu/{id}', [HocVienController::class, 'suaTu'])->whereNumber('id')->name('sua-tu');
         Route::get('/tai-khoan', [HocVienController::class, 'taiKhoan'])->name('tai-khoan');
         Route::post('/tai-khoan', [HocVienController::class, 'doiPin']);

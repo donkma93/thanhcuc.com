@@ -158,13 +158,38 @@ class HocVienController extends Controller
             return response()->json(['error' => 'Sổ từ đã đầy (3000 từ). Xoá bớt từ đã thuộc rồi lưu tiếp.']);
         }
         $cau = mb_substr($s('context'), 0, 300);
+        $nghia = mb_substr(trim($s('meaning')), 0, 300); // nghĩa vừa tra bằng AI, nếu có
         $khoa = ['user_id' => $u->id, 'word_key' => sha1($tu)];
-        $moi = Db::b('vocab')->insertOrIgnore($khoa + ['word' => $tu, 'context' => $cau, 'exam_id' => mb_substr($s('exam'), 0, 20), 'part_id' => mb_substr($s('part'), 0, 8), 'created_at' => Db::luc()]);
+        $moi = Db::b('vocab')->insertOrIgnore($khoa + ['word' => $tu, 'context' => $cau, 'exam_id' => mb_substr($s('exam'), 0, 20), 'part_id' => mb_substr($s('part'), 0, 8), 'created_at' => Db::luc()]
+            + ($nghia !== '' ? ['meaning' => $nghia] : []));
         if (!$moi && $cau !== '') {
             Db::b('vocab')->where($khoa)->update(['context' => $cau]);
         }
+        if (!$moi && $nghia !== '') {
+            Db::b('vocab')->where($khoa)->where(fn ($q) => $q->whereNull('meaning')->orWhere('meaning', ''))->update(['meaning' => $nghia]);
+        }
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Tra nghĩa Đức–Việt chữ vừa bôi đen (chỉ ở chế độ luyện, ôn và xem lại, không có trong lúc thi) */
+    public function traTu(Request $r)
+    {
+        $s = fn ($k) => is_string($r->input($k)) ? $r->input($k) : '';
+        $tu = trim(preg_replace('/\s+/u', ' ', $s('word')) ?? '');
+        $tu = mb_substr(preg_replace('/^[„“"\'(,.;:]+|[„“"\'),.;:!?]+$/u', '', $tu), 0, 200);
+        if ($tu === '') {
+            return response()->json(['error' => 'Chưa chọn từ.']);
+        }
+        try {
+            return response()->json(['ok' => true] + AiCham::traTu($tu, mb_substr(trim($s('context')), 0, 300), $r->attributes->get('b1')->id));
+        } catch (\App\ThiThuB1\AiLoi $e) {
+            return response()->json(['error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['error' => 'Chưa tra được, thử lại.']);
+        }
     }
 
     public function suaTu(Request $r, int $id)

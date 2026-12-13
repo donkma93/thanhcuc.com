@@ -6,7 +6,11 @@
 <main class="wrap trang">
     <div>
         <h1>Sổ từ · {{ count($tu) }} từ</h1>
-        <p class="muted" style="margin-top:4px">Ở chế độ Luyện, bôi đen một từ trong đề rồi bấm "Lưu Sổ từ". Ghi nghĩa tiếng Việt để ôn lại; câu gốc giúp nhớ cách dùng.</p>
+        <p class="muted" style="margin-top:4px">Ở chế độ Luyện, bôi đen một từ trong đề rồi bấm "Dịch" để xem nghĩa, hoặc "Lưu Sổ từ". Ghi nghĩa tiếng Việt để ôn lại; câu gốc giúp nhớ cách dùng.</p>
+        @if (count($tu))
+            <button type="button" class="btn amber" data-the-lat style="margin-top:12px">{{ H::icon('book', 18) }} Ôn bằng thẻ lật · {{ count($tu) }} từ</button>
+            <script type="application/json" id="b1-the">{{ H::json($tu->map(fn ($w) => ['w' => $w->word, 'm' => (string) $w->meaning, 'c' => preg_replace('/^[„“”"\'\s>]+|[„“”"\'\s]+$/u', '', (string) $w->context), 'luu' => route('thi-thu-b1.sua-tu', $w->id, false)])->values()) }}</script>
+        @endif
     </div>
     @if (!count($tu))
         <div class="card hop"><p class="muted">Chưa có từ nào.</p></div>
