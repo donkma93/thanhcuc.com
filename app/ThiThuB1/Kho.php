@@ -28,12 +28,36 @@ class Kho
             foreach ($ds as $f) {
                 $e = json_decode(file_get_contents($f), true);
                 if (is_array($e) && isset($e['id'])) {
-                    self::$de[$e['id']] = $e;
+                    self::$de[$e['id']] = self::doiTen($e);
                 }
             }
         }
 
         return self::$de;
+    }
+
+    /**
+     * Tên hiển thị của bộ Modelltest theo cách gọi ở trung tâm: MT8 → Modelltest 1 … MT14 → Modelltest 5.
+     * Mã đề bên trong (mt8 …) giữ nguyên nên bài đã làm, thống kê, đường dẫn không đổi.
+     */
+    private const TEN_MT = [
+        'mt8' => ['MT8', 'MT1', 'Modelltest 1 · telc Übungstest 1 – Zertifikat Deutsch für Jugendliche'],
+        'mt9' => ['MT9', 'MT2', 'Modelltest 2 · telc Deutsch B1+ Beruf – Übungstest 1'],
+        'mt10' => ['MT10', 'MT3', 'Modelltest 3 · telc Übungstest 4 – Zertifikat Deutsch'],
+        'mt13' => ['MT13', 'MT4', 'Modelltest 4 · telc Übungstest 2 – Zertifikat Deutsch B1'],
+        'mt14' => ['MT14', 'MT5', 'Modelltest 5 · telc Zertifikat Deutsch'],
+    ];
+
+    private static function doiTen(array $e): array
+    {
+        [$cu, $moi, $ten] = self::TEN_MT[$e['id']] ?? [null, null, null];
+        // Chỉ đổi khi dữ liệu vẫn mang tên cũ, để tên mới nhập từ ngân hàng đề (nếu có) được dùng
+        if ($cu && str_starts_with((string) ($e['subtitle'] ?? ''), $cu . ' ')) {
+            $e['subtitle'] = $moi . substr($e['subtitle'], strlen($cu));
+            $e['title'] = $ten;
+        }
+
+        return $e;
     }
 
     public static function xoaNhoTam(): void
