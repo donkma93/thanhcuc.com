@@ -96,7 +96,7 @@ class AiCham
 
         $o = self::goi([
             'model' => self::moHinh(),
-            'max_tokens' => 16000,
+            'max_tokens' => 32000, // bài dài ~20 câu, mỗi câu kèm câu sửa và giải thích: 16000 bị cắt ngang
             'system' => self::HUONG_DAN,
             'output_config' => ['effort' => 'high', 'format' => ['type' => 'json_schema', 'schema' => self::khuon()]],
             'messages' => [['role' => 'user', 'content' => $prompt]],
@@ -192,7 +192,7 @@ class AiCham
             $res = null;
             try {
                 $res = Http::withHeaders(['x-api-key' => config('thi_thu_b1.ai_key'), 'anthropic-version' => '2026-10-21'])
-                    ->connectTimeout(15)->timeout(150)->withBody($json, 'application/json')
+                    ->connectTimeout(15)->timeout(240)->withBody($json, 'application/json')
                     ->post(config('thi_thu_b1.ai_url') . '/v1/messages');
                 if ($res->successful()) {
                     break;
@@ -309,7 +309,7 @@ SCHRITT 1 – sentences: Gehe den ganzen Text Satz für Satz durch. Jeder Satz k
 - type: verb (Verbstellung, Konjugation, Hilfsverb), case (Kasus), article (Artikel, Genus, Numerus), ending (Adjektivendung), preposition, tense, word (Wortwahl), spelling (Rechtschreibung, Groß-/Kleinschreibung), punctuation, register (du/Sie), other.
 - severe: true nur, wenn der Fehler das Verständnis erheblich stört.
 - why: die Regel dahinter in 1–2 kurzen Sätzen, bezogen auf genau diese Stelle. Nicht nur "sai ngữ pháp", sondern z. B. "'weil' đẩy động từ chia xuống cuối câu: ..., weil ich krank bin."
-- corrected: der ganze Satz richtig, so nah wie möglich am Original. Ist der Satz richtig, dann errors leer und corrected gleich original.
+- corrected: nur bei Fehlern der ganze Satz richtig, so nah wie möglich am Original. Ist der Satz richtig, dann errors leer und corrected leer ("").
 Markiere nur echte Fehler. Richtige, aber einfache Sätze sind keine Fehler. Mehrere richtige Varianten gelten alle als richtig (z. B. Komma oder Ausrufezeichen nach der Anrede, Kleinschreibung oder Großschreibung von "du/dir/dein" im Brief, Perfekt statt Präteritum). Prüfe jeden vermeintlichen Fehler noch einmal, bevor du ihn aufnimmst; bist du nicht sicher, lass ihn weg.
 
 SCHRITT 2 – points: genau 4 Einträge in der Reihenfolge der Leitpunkte.
