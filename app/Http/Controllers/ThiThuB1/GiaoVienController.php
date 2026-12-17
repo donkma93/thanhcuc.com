@@ -48,7 +48,7 @@ class GiaoVienController extends Controller
         $a = $this->bai($id);
         $e = Kho::de($a->exam_id) ?? abort(404);
 
-        return view('thi-thu-b1.phong.gv.cham', ['a' => $a, 'e' => $e, 'w' => $e['parts']['W'] ?? abort(404), 'chu' => Db::b('users')->where('id', $a->user_id)->first(),
+        return view('thi-thu-b1.phong.gv.cham', ['a' => $a, 'e' => $e, 'w' => Kho::phanW($e, json_decode((string) $a->answers, true)) ?? abort(404), 'chu' => Db::b('users')->where('id', $a->user_id)->first(),
             'g' => $a->writing_grade ? json_decode($a->writing_grade, true) : null]);
     }
 

@@ -3,12 +3,12 @@
 @section('muc', $toi->role === 'teacher' ? 'gv.index' : 'phong')
 @section('trang')
 @php
-    use App\ThiThuB1\{Cham, Hien as H, ThongKe as T, To};
+    use App\ThiThuB1\{Cap, Cham, Hien as H, Kho, ThongKe as T, To};
     $co = isset($s['writing']);
     $tong = $s['mc'] + ($s['writing'] ?? 0);
     $dat = $co && $tong >= Cham::DAT;
     $gv = $toi->role === 'teacher';
-    $w = $e['parts']['W'] ?? [];
+    $w = Kho::phanW($e, $ans ?? []) ?? [];
 @endphp
 <section class="hero" @if ($dat) data-mung="{{ $a->id }}" @endif>
     <div class="wrap hai">
@@ -34,7 +34,7 @@
     <div class="giay-cn" aria-hidden="true">
         <div class="giay-vien">
             <img src="{{ asset('images/logo/thanh-cuc-logo.png') }}" alt="" style="height:70px">
-            <p class="giay-nho">Trung tâm Thanh Cúc · Phòng thi thử tiếng Đức B1</p>
+            <p class="giay-nho">Trung tâm Thanh Cúc · Phòng thi thử tiếng Đức {{ Cap::ten() }}</p>
             <h2 class="giay-to">Giấy chứng nhận thi thử</h2>
             <p>Chứng nhận học viên</p>
             <p class="giay-ten">{{ $chu }}</p>
@@ -55,7 +55,7 @@
                 <thead><tr><th>Phần thi</th><th>Câu đúng</th><th>Điểm mỗi câu</th><th>Điểm</th></tr></thead>
                 <tbody>
                     @foreach ($e['parts'] as $pid => $p)
-                        @continue($p['kind'] === 'letter' || empty($s['parts'][$pid]))
+                        @continue(Kho::laViet($p) || empty($s['parts'][$pid]))
                         @php $x = $s['parts'][$pid]; @endphp
                         <tr><td><b>{{ $p['title'] }}</b></td><td class="num">{{ $x['correct'] }}/{{ $x['total'] }}</td><td class="num">{{ Cham::so($p['points']) }}</td><td class="num"><b>{{ Cham::so($x['points']) }}</b> / {{ Cham::so($x['max']) }}</td></tr>
                     @endforeach
@@ -79,7 +79,7 @@
         <p class="muted s14" style="margin-top:4px">Bấm vào từng phần để xem đáp án và giải thích. Câu sai được mở sẵn giải thích. Mọi câu, cả đúng lẫn sai, đã vào mục Ôn tập cá nhân.</p>
         <div style="display:grid;gap:10px;margin-top:12px">
             @foreach ($e['parts'] as $pid => $p)
-                @continue($p['kind'] === 'letter')
+                @continue(Kho::laViet($p))
                 @php $cum = To::cum($p['explain'] ?? null); @endphp
                 <details style="border:1px solid var(--line);border-radius:14px;padding:12px 16px">
                     <summary style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">

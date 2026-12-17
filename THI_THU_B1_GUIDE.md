@@ -1,4 +1,4 @@
-# Mô-đun "Thi thử tiếng Đức B1"
+# Mô-đun "Thi thử tiếng Đức B1 · B2"
 
 Phòng thi chạy ngay trong web này bằng PHP/Laravel, dùng chung hosting và cơ sở dữ liệu. Không cần VPS, Node.js hay tên miền phụ. Không thêm thư viện Composer.
 
@@ -16,7 +16,8 @@ Mọi tài khoản quản trị đều vào được các mục này, gồm xem 
 - `config/thi_thu_b1.php`, `routes/thi-thu-b1.php`
 - `database/migrations/2026_12_12_000001_create_thi_thu_b1_tables.php`, `2026_12_12_000002_create_b1_settings_table.php`, `2026_12_13_000001_update_b1_scores_and_review.php`
 - `resources/views/thi-thu-b1/`, `public/thi-thu-b1/`, `public/css/thi-thu-b1.css`
-- `storage/app/b1/`: đề, đáp án, file nghe. Không đưa lên GitHub, không đặt trong `public`.
+- `storage/app/b1/`: đề, đáp án, file nghe B1. `storage/app/b2/`: đề, bài ôn (`luyen-tap/`), file nghe B2. Không đưa lên GitHub, không đặt trong `public`.
+- `app/ThiThuB1/Cap.php`, `app/Http/Middleware/ThiThuCapDo.php`: chọn trình độ B1/B2 theo đường dẫn (`/thi-thu-tieng-duc-b1`, `/thi-thu-tieng-duc-b2`).
 
 Ba file cũ chỉ được thêm vài dòng:
 - `resources/views/layouts/app.blade.php`: `@include('thi-thu-b1.menu')`, ngay trong danh sách menu
@@ -26,14 +27,14 @@ Ba file cũ chỉ được thêm vài dòng:
 ## Đưa lên hosting
 1. Sao lưu web và cơ sở dữ liệu.
 2. Tải mã nguồn lên (qua GitHub hoặc tải file). Nếu tải file thì tự thêm ba dòng ở trên.
-3. Tải gói đề lên, giải nén ở thư mục gốc của Laravel để có `storage/app/b1/exams`, `storage/app/b1/audio`…
+3. Tải gói đề lên, giải nén ở thư mục gốc của Laravel để có `storage/app/b1/exams`, `storage/app/b1/audio`… và `storage/app/b2/exams`, `storage/app/b2/luyen-tap`, `storage/app/b2/audio`. Chưa có thư mục `b2` thì web chỉ hiện B1, nút chuyển B1 | B2 tự ẩn.
 4. Thêm vào `.env`: `ANTHROPIC_API_KEY=...` (khoá AI chấm Viết). Chưa có khoá thì bài Viết chờ giáo viên chấm, mọi phần khác vẫn chạy.
 5. Nếu web đang cache: chạy `php artisan config:clear`, `route:clear`, `view:clear`, hoặc xoá `bootstrap/cache/config.php`, `bootstrap/cache/routes-v7.php` và các file trong `storage/framework/views`.
 6. Đăng nhập trang quản trị web, mở **Cài đặt phòng thi**, bấm **Tạo bảng**, rồi thêm giáo viên đầu tiên. Mã PIN chỉ hiện một lần.
 
 Chưa xong bước 3 và 6 thì trang Thi thử báo "Sắp mở", các trang khác của web không bị ảnh hưởng.
 
-Kiểm tra sau khi tải: mở `https://<tên miền>/storage/app/b1/de-an.json` phải báo lỗi 403 hoặc 404. Nếu thấy nội dung thì tên miền đang trỏ vào thư mục gốc của Laravel và máy chủ bỏ qua `.htaccess`: gỡ ngay gói đề và báo nhà cung cấp hosting.
+Kiểm tra sau khi tải: mở `https://<tên miền>/storage/app/b1/de-an.json` và `https://<tên miền>/storage/app/b2/exams/b2-tub1.json` phải báo lỗi 403 hoặc 404. Nếu thấy nội dung thì tên miền đang trỏ vào thư mục gốc của Laravel và máy chủ bỏ qua `.htaccess`: gỡ ngay gói đề và báo nhà cung cấp hosting.
 
 ## Nâng cấp từ bản trước
 Sao lưu cơ sở dữ liệu, tải mã nguồn mới lên, xoá cache như bước 5, rồi mở **Cài đặt phòng thi** và bấm **Cập nhật** (hoặc chạy `php artisan migrate --path=database/migrations/2026_12_13_000001_update_b1_scores_and_review.php`). Bước này tính lại điểm Viết đã chấm theo thang điểm mới và đưa các câu đã làm đúng vào bộ ôn. Chỉ đổi các bảng `b1_*`. Chưa bấm thì phòng thi vẫn chạy.
@@ -42,7 +43,9 @@ Sao lưu cơ sở dữ liệu, tải mã nguồn mới lên, xoá cache như bư
 Theo "Zertifikat Deutsch – Bewertung und Benotung". Bài Viết: 3 tiêu chí, mỗi tiêu chí 5/3/1/0 điểm, tổng × 3, cộng tối đa 2 điểm thưởng vào điểm cuối, tối đa 45. Công thức nằm ở `app/ThiThuB1/Cham.php` và `chamTay` trong `public/thi-thu-b1/phong.js`.
 
 ## Cập nhật đề
-Trên máy có app gốc: `php artisan b1:nhap-de "<đường dẫn>/app/data"`, rồi tải lại thư mục `storage/app/b1`.
+B1: trên máy có app gốc, `php artisan b1:nhap-de "<đường dẫn>/app/data"`, rồi tải lại thư mục `storage/app/b1`.
+B2: chép nguyên `app/data/b2/exams`, `app/data/b2/luyen-tap`, `app/data/b2/audio` vào `storage/app/b2/` rồi tải lại thư mục này.
+B2 chưa có AI chấm Viết: bài Viết B2 luôn chờ giáo viên chấm. B2 không có Bài chẩn đoán.
 Ẩn hoặc hiện một đề với học viên: bấm nút trong **Kho đề** ở trang quản trị. Lựa chọn này được ưu tiên hơn file `storage/app/b1/de-an.json` và không mất khi tải lại thư mục đề.
 
 ## Lệnh khác

@@ -5,6 +5,8 @@ return [
 
     // Đề, file nghe: không nằm trong public, không đưa lên GitHub
     'thu_muc' => env('B1_THU_MUC', storage_path('app/b1')),
+    // Kho đề B2: cùng cấu trúc (exams/, audio/, de-an.json); bài ôn lẻ trong luyen-tap/
+    'thu_muc_b2' => env('B2_THU_MUC', storage_path('app/b2')),
 
     // AI chấm Viết. Chưa có khoá thì bài Viết chờ giáo viên chấm.
     'ai_key' => env('ANTHROPIC_API_KEY', ''),
