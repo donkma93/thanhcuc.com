@@ -206,7 +206,8 @@ class Kho
         $n = 0;
         foreach ($e['blocks'] as $b) {
             foreach ($b['parts'] as $pid) {
-                $n += count($e['parts'][$pid]['items']);
+                $p = $e['parts'][$pid];
+                $n += isset($p['items']) ? count($p['items']) : (isset($p['tasks']) ? 1 : 0);
             }
         }
 
