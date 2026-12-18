@@ -8,7 +8,11 @@ use App\Http\Controllers\ThiThuB1Controller;
 use App\Http\Middleware\B1DuLieuVao;
 use App\Http\Middleware\B1PhongThi;
 use App\Http\Middleware\NoCacheHeaders;
+use App\Http\Middleware\ThiThuCapDo;
 use Illuminate\Support\Facades\Route;
+
+// B1 và B2 dùng chung các trang: /thi-thu-tieng-duc-b1/... và /thi-thu-tieng-duc-b2/... (tên route vẫn là thi-thu-b1.*)
+Route::pattern('capdo', 'b1|b2');
 
 // Trang giáo viên: dùng chung cho phòng thi (giáo viên đăng nhập bằng PIN) và trang quản trị của web
 $trangGiaoVien = function () {
@@ -26,7 +30,7 @@ $trangGiaoVien = function () {
 };
 
 // Trong trang quản trị của web: dùng đăng nhập quản trị, không cần PIN
-Route::prefix('admin/thi-thu-b1')->name('admin.thi-thu-b1.')->middleware(['admin.auth', B1DuLieuVao::class])->group(function () use ($trangGiaoVien) {
+Route::prefix('admin/thi-thu-{capdo}')->name('admin.thi-thu-b1.')->middleware([ThiThuCapDo::class, 'admin.auth', B1DuLieuVao::class])->group(function () use ($trangGiaoVien) {
     Route::get('/cai-dat', [ThiThuB1Controller::class, 'caiDat'])->name('cai-dat');
     Route::post('/cai-dat', [ThiThuB1Controller::class, 'xuLyCaiDat']);
 
@@ -42,8 +46,9 @@ Route::prefix('admin/thi-thu-b1')->name('admin.thi-thu-b1.')->middleware(['admin
     });
 });
 
-// Mô-đun "Thi thử tiếng Đức B1"
-Route::prefix('thi-thu-tieng-duc-b1')->name('thi-thu-b1.')->middleware(B1DuLieuVao::class)->group(function () use ($trangGiaoVien) {
+// Mô-đun "Thi thử tiếng Đức B1" (và B2)
+Route::view('thi-thu-tieng-duc', 'thi-thu-b1.chon')->name('thi-thu.chon'); // trang chung chọn B1 / B2
+Route::prefix('thi-thu-tieng-duc-{capdo}')->name('thi-thu-b1.')->middleware([ThiThuCapDo::class, B1DuLieuVao::class])->group(function () use ($trangGiaoVien) {
 
     // Ai cũng xem được
     Route::get('/', [ThiThuB1Controller::class, 'index'])->name('index');

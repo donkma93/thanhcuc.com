@@ -10,10 +10,10 @@
         <div class="login-cards">
             @foreach ($kq['moi'] as $a)
                 <div class="login-card">
-                    <div class="muted" style="font-size:12px">Thi thử tiếng Đức B1 · {{ $a['role'] === 'teacher' ? 'Giáo viên' : 'Lớp ' . ($a['class_name'] ?: '—') }}</div>
+                    <div class="muted" style="font-size:12px">Thi thử B1 · B2 · {{ $a['role'] === 'teacher' ? 'Giáo viên' : 'Lớp ' . ($a['class_name'] ?: '—') }}</div>
                     <div style="font-weight:700;font-size:17px;margin:4px 0">{{ $a['name'] }}</div>
                     <div>Mã PIN: <b class="num" style="font-size:20px;letter-spacing:2px">{{ $a['pin'] }}</b></div>
-                    <div class="muted" style="font-size:12px;margin-top:4px">Vào {{ request()->getHost() }}, mục "Thi thử tiếng Đức B1" · nhập đúng họ tên như trên và mã PIN. Giữ kín mã PIN.</div>
+                    <div class="muted" style="font-size:12px;margin-top:4px">Vào {{ request()->getHost() }}, mục "Thi thử B1 · B2" · nhập đúng họ tên như trên và mã PIN. Giữ kín mã PIN.</div>
                 </div>
             @endforeach
         </div>

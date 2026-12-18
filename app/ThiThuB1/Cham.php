@@ -33,7 +33,7 @@ class Cham
         $parts = [];
         $tong = ['L' => 0, 'S' => 0, 'H' => 0];
         foreach ($exam['parts'] as $pid => $p) {
-            if ($p['kind'] === 'letter' || empty($p['key'])) {
+            if (Kho::laViet($p) || empty($p['key'])) {
                 continue;
             }
             $per = is_numeric($p['points']) ? $p['points'] : 0;

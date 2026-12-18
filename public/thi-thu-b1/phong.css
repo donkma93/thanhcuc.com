@@ -374,6 +374,19 @@ summary b, summary.dam { font-weight: 600; }
 .mucluc a:hover { color: var(--blue); border-color: var(--amber); }
 .trang section[id], .trang h2[id] { scroll-margin-top: 64px; }
 
+/* ===== Luyện kỹ năng lẻ: theo kỹ năng → phần → nguồn ===== */
+.ky-nang { display: grid; gap: 14px; margin-top: 16px; }
+.kn-khoi { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.kn-ten { font-size: 16px; padding: 10px 16px; background: var(--ground); border-bottom: 1px solid var(--line); }
+.kn-hang { display: grid; gap: 8px 16px; padding: 12px 16px; align-items: center; grid-template-columns: minmax(0, 1fr); }
+.kn-hang + .kn-hang { border-top: 1px solid var(--line); }
+@media (min-width: 760px) { .kn-hang { grid-template-columns: 180px minmax(0, 1fr); } }
+.kn-phan { font-weight: 600; }
+.kn-nguon { display: grid; gap: 6px; }
+.kn-nhan { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+@media (min-width: 560px) { .kn-nguon { grid-template-columns: 92px minmax(0, 1fr); align-items: start; } .kn-nhan { padding-top: 9px; } }
+.kn-diem { margin-left: 6px; font-size: 12.5px; color: var(--muted); }
+
 /* ===== Thước điểm ===== */
 .thuoc { position: relative; padding-top: 26px; padding-bottom: 22px; }
 .thuoc .day { display: flex; height: 22px; border-radius: 6px; background: var(--line); overflow: hidden; gap: 2px; }
@@ -403,6 +416,13 @@ summary b, summary.dam { font-weight: 600; }
 .loc { display: inline-flex; background: var(--ground); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 2px; flex-wrap: wrap; }
 .loc a { padding: 8px 14px; border-radius: 9px; text-decoration: none; color: var(--ink2); font-weight: 600; font-size: 14px; }
 .loc a[aria-current] { background: var(--dark); color: #fff; }
+/* Chuyển trình độ trên thanh đầu tối: B1 xanh nhạt, B2 vàng */
+.loc.toi { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); }
+.loc.toi a { color: #A8CDD1; padding: 6px 12px; }
+.loc.toi a:hover { color: #fff; }
+.loc.toi a[aria-current] { background: #E6F2F3; color: var(--ink); }
+.loc.toi a[data-cap="b2"][aria-current] { background: var(--amber); }
+[data-cap="b2"] .hero::after { content: "B2"; }
 .ds-on { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); margin-top: 16px; }
 .the-on { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: inherit; background: var(--surface); }
 .the-on:hover { border-color: var(--blue); color: inherit; }

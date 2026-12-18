@@ -62,7 +62,7 @@ class TaiKhoan
     {
         LaravelDb::transaction(function () use ($id) {
             foreach (['attempts', 'practice', 'review', 'reports', 'vocab', 'diagnostic', 'writing_practice'] as $t) {
-                Db::b($t)->where('user_id', $id)->delete();
+                Db::caHai($t)->where('user_id', $id)->delete();
             }
             Db::b('users')->where('id', $id)->delete();
         });

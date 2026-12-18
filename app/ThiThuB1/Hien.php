@@ -76,7 +76,22 @@ class Hien
 
     public static function logo(bool $toi = false): HtmlString
     {
-        return new HtmlString('<span class="logo' . ($toi ? ' toi' : '') . '"><span class="logo-o head">B1<i></i></span><span class="logo-chu head">B1 Prüfungsraum</span></span>');
+        return new HtmlString('<span class="logo' . ($toi ? ' toi' : '') . '"><span class="logo-o head">' . Cap::ten() . '<i></i></span><span class="logo-chu head">' . Cap::ten() . ' Prüfungsraum</span></span>');
+    }
+
+    /**
+     * Cùng trang ở trình độ kia (B1 ↔ B2). Trang gắn với một bài cụ thể (có mã trong đường dẫn) thì về trang đầu của trình độ kia.
+     */
+    public static function sangCap(string $cap): string
+    {
+        $route = request()->route();
+        $ten = $route ? $route->getName() : null;
+        $chiB1 = ['thi-thu-b1.chan-doan', 'thi-thu-b1.luyen-viet']; // B2 chưa có hai trang này
+        if ($ten && request()->isMethod('GET') && !array_diff($route->parameterNames(), [Cap::THAM_SO]) && !($cap === 'b2' && in_array($ten, $chiB1, true))) {
+            return route($ten, [Cap::THAM_SO => $cap] + request()->query());
+        }
+
+        return route(self::quanTri() ? 'admin.thi-thu-b1.index' : (optional(request()->attributes->get('b1'))->role === 'teacher' ? 'thi-thu-b1.gv.index' : 'thi-thu-b1.phong'), [Cap::THAM_SO => $cap]);
     }
 
     /** vd. "b) Wettschwimmen für Schüler!" hoặc "richtig (+)" */

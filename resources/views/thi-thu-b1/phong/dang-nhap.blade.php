@@ -1,9 +1,9 @@
 @extends('thi-thu-b1.phong.khung')
-@section('tieu-de', 'Đăng nhập phòng thi B1')
+@section('tieu-de', 'Đăng nhập phòng thi ' . App\ThiThuB1\Cap::ten())
 @section('noi-dung')
 <main class="vao">
     <section class="hero"><div>
-        <h1>Phòng thi thử B1</h1>
+        <h1>Phòng thi thử {{ App\ThiThuB1\Cap::ten() }}</h1>
         <p style="margin-top:12px;font-size:17px">Đủ phần thi viết như ngày thi thật: 60 câu Đọc, Ngữ pháp, Nghe và một bài Viết. Cần 135 trên 225 điểm để đạt.</p>
     </div></section>
     <section class="o"><div style="width:100%;max-width:400px">

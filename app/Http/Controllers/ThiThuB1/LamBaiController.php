@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ThiThuB1;
 
 use App\Http\Controllers\Controller;
 use App\ThiThuB1\AiCham;
+use App\ThiThuB1\Cap;
 use App\ThiThuB1\Cham;
 use App\ThiThuB1\Db;
 use App\ThiThuB1\Kho;
@@ -127,13 +128,13 @@ class LamBaiController extends Controller
 
         return view('thi-thu-b1.phong.ket-qua', [
             'a' => $a,
-            'e' => Kho::de($a->exam_id) ?? abort(404),
+            'e' => $e = Kho::de($a->exam_id) ?? abort(404),
             's' => json_decode($a->score, true),
             'ans' => json_decode($a->answers, true),
             'g' => $a->writing_grade ? json_decode($a->writing_grade, true) : null,
             'chu' => Db::b('users')->where('id', $a->user_id)->value('name'),
             'cuaMinh' => $a->user_id == $r->attributes->get('b1')->id,
-            'choAi' => AiCham::bat() && $a->status === 'submitted' && !$a->ai_note,
+            'choAi' => AiCham::bat() && $a->status === 'submitted' && !$a->ai_note && empty(Kho::phanW($e)['b2']),
         ]);
     }
 
@@ -156,7 +157,7 @@ class LamBaiController extends Controller
     {
         $e = Kho::deCho($r->attributes->get('b1')->role, $exam);
         $p = $e['parts'][$part] ?? null;
-        abort_if(!$p || $p['kind'] === 'letter' || empty($p['key']), 404);
+        abort_if(!$p || Kho::laViet($p) || empty($p['key']), 404);
 
         return [$e, $p];
     }
@@ -172,7 +173,7 @@ class LamBaiController extends Controller
         $thuTu = [];
         foreach ($e['blocks'] as $b) {
             foreach ($b['parts'] as $pid) {
-                if ($e['parts'][$pid]['kind'] !== 'letter') {
+                if (!Kho::laViet($e['parts'][$pid])) {
                     $thuTu[] = $pid;
                 }
             }
@@ -260,6 +261,7 @@ class LamBaiController extends Controller
 
     public function chanDoan(Request $r)
     {
+        abort_if(Cap::b2(), 404); // bài chẩn đoán chỉ có ở B1
         $u = $r->attributes->get('b1');
         $cuoi = Db::b('diagnostic')->where('user_id', $u->id)->orderByDesc('id')->first();
         $luyen = Db::b('practice')->where('user_id', $u->id)->distinct()->get(['exam_id', 'part_id']);
@@ -302,6 +304,7 @@ class LamBaiController extends Controller
 
     public function nopChanDoan(Request $r)
     {
+        abort_if(Cap::b2(), 404); // bài chẩn đoán chỉ có ở B1
         $u = $r->attributes->get('b1');
         $j = self::json($r);
         $exam = is_string($j['exam'] ?? null) ? $j['exam'] : '';

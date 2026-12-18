@@ -1,6 +1,6 @@
 {{-- Trang giáo viên đặt trong khung quản trị của web --}}
 @extends('admin.layouts.app')
-@section('title')@yield('tieu-de') · Thi thử B1 @endsection
+@section('title')@yield('tieu-de') · Thi thử {{ App\ThiThuB1\Cap::ten() }} @endsection
 @push('styles')
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lexend:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap" rel="stylesheet">
     <style>
@@ -24,7 +24,10 @@
     </style>
 @endpush
 @section('content')
-    <div class="b1-qt">@yield('trang')</div>
+    <div class="b1-qt"><div data-cap="{{ App\ThiThuB1\Cap::ma() }}">
+        <div class="cum" style="justify-content:flex-end;margin-bottom:12px"><span class="muted s14">Trình độ</span>@include('thi-thu-b1.phong.manh.chon-cap')</div>
+        @yield('trang')
+    </div></div>
 @endsection
 @push('scripts')
     <script>window.B1 = { maPhien: @json(route('thi-thu-b1.ma-phien', [], false)), dangNhap: @json(route('admin.login')) };</script>

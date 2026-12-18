@@ -1,8 +1,8 @@
 {{-- Mục "Thi thử B1" trong menu quản trị --}}
 @php
     try {
-        $b1Cho = \App\ThiThuB1\Db::b('attempts')->where('status', 'submitted')->count();
-        $b1Loi = \App\ThiThuB1\Db::b('reports')->where('status', 'open')->count();
+        $b1Cho = \App\ThiThuB1\Db::caHai('attempts')->where('status', 'submitted')->count();
+        $b1Loi = \App\ThiThuB1\Db::caHai('reports')->where('status', 'open')->count();
     } catch (\Throwable $e) {
         $b1Cho = $b1Loi = 0; // chưa tạo bảng
     }
@@ -17,7 +17,7 @@
         ['cai-dat', 'Cài đặt phòng thi', 'fa-sliders-h', ['cai-dat'], 0],
     ];
 @endphp
-<li class="nav-item mt-2"><small class="text-white-50 px-3">THI THỬ TIẾNG ĐỨC B1</small></li>
+<li class="nav-item mt-2"><small class="text-white-50 px-3">THI THỬ TIẾNG ĐỨC B1 · B2</small></li>
 @foreach ($b1Muc as [$b1R, $b1Ten, $b1Icon, $b1Mo, $b1So])
     <li class="nav-item">
         <a class="nav-link {{ request()->routeIs(array_map(fn ($x) => 'admin.thi-thu-b1.' . $x, $b1Mo)) ? 'active' : '' }}" href="{{ route('admin.thi-thu-b1.' . $b1R) }}">
