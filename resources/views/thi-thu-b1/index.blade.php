@@ -11,7 +11,7 @@
             <h1>Thi thử tiếng Đức&nbsp;{{ App\ThiThuB1\Cap::ten() }}</h1>
             <p>Làm đề như ngày thi thật ngay trên máy tính hoặc điện thoại. Nộp bài là có điểm, đáp án và lời giải thích bằng tiếng Việt.</p>
             @if ($daMo)
-                <div class="b1-hai-nut"><a class="b1-nut b1-nut-vang" href="{{ route('thi-thu-b1.vao', 'thi-thu') }}">Vào thi thử</a><a class="b1-nut b1-nut-trong" href="{{ route('thi-thu-b1.vao', 'chan-doan') }}">Làm bài chẩn đoán 30 câu</a></div>
+                <div class="b1-hai-nut"><a class="b1-nut b1-nut-vang" href="{{ route('thi-thu-b1.vao', 'thi-thu') }}">Vào thi thử</a>@if ($b2)<a class="b1-nut b1-nut-trong" href="{{ route('thi-thu-b1.vao', 'luyen-tung-phan') }}">Luyện từng phần</a>@else<a class="b1-nut b1-nut-trong" href="{{ route('thi-thu-b1.vao', 'chan-doan') }}">Làm bài chẩn đoán 30 câu</a>@endif</div>
             @else
                 <p class="b1-bao" role="status"><i class="fas fa-clock me-2"></i>Phòng thi sắp mở. Trung tâm sẽ báo cho các lớp khi bắt đầu.</p>
             @endif

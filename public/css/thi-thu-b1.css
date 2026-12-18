@@ -2,6 +2,9 @@
 
 /* Menu: bấm là vào trang đầu mục; máy tính rê chuột hoặc dùng phím Tab thì xổ danh sách */
 .b1-menu .dropdown-menu { display: none; }
+/* Menu chia hai nhóm B1 / B2: tiêu đề nhóm bấm được, dẫn tới trang đầu mục của trình độ đó */
+.b1-menu .b1-menu-nhom { display: block; padding: .55rem 1rem .25rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #015862; text-decoration: none; }
+.b1-menu .b1-menu-nhom:hover, .b1-menu .b1-menu-nhom:focus { color: #F57F25; }
 @media (min-width: 992px) {
     .b1-menu .dropdown-menu { display: block; visibility: hidden; margin-top: 0; min-width: 240px; }
     .b1-menu:hover .dropdown-menu,
