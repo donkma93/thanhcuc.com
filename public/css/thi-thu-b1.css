@@ -32,6 +32,12 @@
 @media (min-width: 992px) { .b1-dau-luoi { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } }
 .b1-dau h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.08; font-weight: 700; margin: 0 0 16px; color: #fff; text-wrap: balance; }
 .b1-dau p { max-width: 34em; margin: 0; font-size: 1.12rem; line-height: 1.6; color: #d9ebec; }
+/* Chuyển trình độ B1 | B2 đầu trang (mảnh chon-cap dùng chung với phòng thi; màu lấy theo phong.css) */
+.b1-dau .loc { display: inline-flex; gap: 2px; padding: 4px; margin: 0 0 20px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+.b1-dau .loc a { padding: 8px 18px; border-radius: 9px; color: #A8CDD1; font-weight: 700; font-size: 1rem; text-decoration: none; }
+.b1-dau .loc a:hover, .b1-dau .loc a:focus-visible { color: #fff; }
+.b1-dau .loc a[aria-current] { background: #E6F2F3; color: #0D2B30; }
+.b1-dau .loc a[data-cap="b2"][aria-current] { background: #F9D200; }
 .b1-dau .b1-bao { display: inline-block; margin-top: 24px; padding: 12px 18px; border-radius: 10px; background: #F9D200; color: #2b2500; font-weight: 600; font-size: 1rem; }
 .b1-hai-nut { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .b1-may { background: #fff; color: #12343a; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 60px -24px rgba(0, 24, 28, .7); position: relative; font-size: 14px; }

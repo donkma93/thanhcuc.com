@@ -8,6 +8,7 @@
     <div class="container b1-dau-luoi">
         <div>
             @php $b2 = App\ThiThuB1\Cap::b2(); @endphp
+            @include('thi-thu-b1.phong.manh.chon-cap', ['toi' => true])
             <h1>Thi thử tiếng Đức&nbsp;{{ App\ThiThuB1\Cap::ten() }}</h1>
             <p>Làm đề như ngày thi thật ngay trên máy tính hoặc điện thoại. Nộp bài là có điểm, đáp án và lời giải thích bằng tiếng Việt.</p>
             @if ($daMo)
