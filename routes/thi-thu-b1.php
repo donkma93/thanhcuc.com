@@ -47,6 +47,7 @@ Route::prefix('admin/thi-thu-{capdo}')->name('admin.thi-thu-b1.')->middleware([T
 });
 
 // Mô-đun "Thi thử tiếng Đức B1" (và B2)
+Route::view('thi-thu-tieng-duc', 'thi-thu-b1.chon')->name('thi-thu.chon'); // trang chung chọn B1 / B2
 Route::prefix('thi-thu-tieng-duc-{capdo}')->name('thi-thu-b1.')->middleware([ThiThuCapDo::class, B1DuLieuVao::class])->group(function () use ($trangGiaoVien) {
 
     // Ai cũng xem được

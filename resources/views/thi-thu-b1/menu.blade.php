@@ -12,7 +12,7 @@
 @endphp
 <li class="nav-item dropdown b1-menu">
     <link href="{{ asset('css/thi-thu-b1.css') }}" rel="stylesheet">
-    <a class="nav-link {{ Request::is('thi-thu-tieng-duc-b*') ? 'active' : '' }}" href="{{ route('thi-thu-b1.index') }}">
+    <a class="nav-link {{ Request::is('thi-thu-tieng-duc*') ? 'active' : '' }}" href="{{ count($nhomMenu) > 1 ? route('thi-thu.chon') : route('thi-thu-b1.index', ['capdo' => 'b1']) }}">
         <i class="fas fa-file-signature me-2"></i>THI THỬ B1 · B2
     </a>
     <ul class="dropdown-menu shadow-lg border-0" aria-label="Thi thử và ôn luyện tiếng Đức B1, B2">
