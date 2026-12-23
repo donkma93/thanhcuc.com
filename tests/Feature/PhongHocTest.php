@@ -219,6 +219,26 @@ class PhongHocTest extends TestCase
         $this->assertNull(Cham::yBo(De::lay('a12-4'), [3, 0, 3, 1]));
     }
 
+    public function test_cham_bi_cat_giua_chung_thi_cham_tiep_luot_hai()
+    {
+        $lop = $this->lop('B1.1');
+        $a = $this->hv($lop, 'Bị Cắt');
+        $b = $this->mo($lop, 1);
+        $this->ai('full');
+        $this->la($a['ma'], $a['pin']);
+        $l = $this->lam($b);
+        $luot = json_decode($l->cham_viet, true)['luot'];
+        $this->assertCount(2, $luot);
+        // như lúc máy chủ dừng sau lượt 1
+        Kt::b('bai_lam')->where('id', $l->id)->update(['trang_thai' => 'nop', 'phan_tram' => null, 'cham_viet' => json_encode(['luot' => [$luot[0]]]), 'ai_luc' => Db::luc()]);
+        $this->assertFalse(\App\KiemTra\AiViet::cham($l->id)); // lượt đang chạy thì không chấm chồng
+        Kt::b('bai_lam')->where('id', $l->id)->update(['ai_luc' => Db::bayGio()->subMinutes(6)->format('Y-m-d H:i:s')]);
+        $truoc = count(Http::recorded());
+        $this->assertTrue(\App\KiemTra\AiViet::cham($l->id));
+        $this->assertSame(1, count(Http::recorded()) - $truoc); // chỉ gọi AI thêm một lần
+        $this->assertSame('xong', Kt::b('bai_lam')->find($l->id)->trang_thai);
+    }
+
     /** Làm, nộp, chấm, xem kết quả của mọi đề A1.2 đến B1.2, cả đề thi lại */
     public function test_moi_de_lam_duoc_tu_dau_den_ket_qua()
     {

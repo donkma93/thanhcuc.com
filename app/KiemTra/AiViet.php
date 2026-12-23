@@ -129,19 +129,25 @@ class AiViet
         if (!$b || $b->trang_thai !== 'nop' || $b->cho_gv) {
             return false;
         }
-        $cu = Db::bayGio()->subMinutes(10)->format('Y-m-d H:i:s');
+        $cu = Db::bayGio()->subMinutes(5)->format('Y-m-d H:i:s');
         if (!Kt::b('bai_lam')->where('id', $id)->where('trang_thai', 'nop')->where('cho_gv', false)
             ->where(fn ($q) => $q->whereNull('ai_luc')->orWhere('ai_luc', '<', $cu))->update(['ai_luc' => Db::luc()])) {
             return false;
         }
         $de = De::lay($b->de);
-        $luot = $lyDo = [];
+        // Máy chủ cắt ngang giữa hai lượt thì lần sau chấm tiếp, không chấm lại lượt 1
+        $luot = array_slice(json_decode((string) $b->cham_viet, true)['luot'] ?? [], 0, 1);
+        $lyDo = [];
         try {
             if (!AiCham::bat()) {
                 throw new AiLoi('AI chấm Viết đang tắt.');
             }
-            for ($i = 0; $i < 2; $i++) {
+            while (count($luot) < 2) {
                 $luot[] = self::luot($de, $b->viet);
+                if (count($luot) === 1) {
+                    Kt::b('bai_lam')->where('id', $id)->where('trang_thai', 'nop')->where('cho_gv', false)
+                        ->update(['cham_viet' => json_encode(['luot' => $luot], JSON_UNESCAPED_UNICODE), 'ai_luc' => Db::luc()]);
+                }
             }
         } catch (\Throwable $e) {
             if (!$e instanceof AiLoi) {
