@@ -47,9 +47,9 @@ class Hien
     }
 
     /** phong.css bọc trong .b1-qt, để trang giáo viên đẹp như phòng thi mà không đổi giao diện quản trị. */
-    public static function cssQuanTri(): HtmlString
+    public static function cssQuanTri(string $tep = 'thi-thu-b1/phong.css'): HtmlString
     {
-        $css = preg_replace('#/\*.*?\*/#s', '', file_get_contents(public_path('thi-thu-b1/phong.css')));
+        $css = preg_replace('#/\*.*?\*/#s', '', file_get_contents(public_path($tep)));
         $css = preg_replace_callback('/([^{};]+)\{/', function ($m) {
             $c = trim($m[1]);
             if ($c[0] === '@' || str_starts_with($c, '::') || preg_match('/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/', $c)) { // bước của @keyframes

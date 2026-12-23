@@ -256,3 +256,4 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
 
 // Mô-đun "Thi thử tiếng Đức B1"
 require __DIR__ . '/thi-thu-b1.php';
+require __DIR__ . '/phong-hoc.php';

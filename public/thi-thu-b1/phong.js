@@ -61,6 +61,8 @@
     return j;
   }
 
+  window.B1 = Object.assign(window.B1 || {}, { h, gui, icon }); // khu Phòng học & thi dùng lại
+
   /* ===== Tô câu chứa đáp án ===== */
   const chuan = (c) => (/\s/.test(c) ? ' ' : /[„“”"«»]/.test(c) ? '"' : /[‚‘’']/.test(c) ? "'" : /[–—]/.test(c) ? '-' : c.toLowerCase());
   function timCum(text, cum) {

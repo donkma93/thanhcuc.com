@@ -56,3 +56,16 @@ B2 chưa có AI chấm Viết: bài Viết B2 luôn chờ giáo viên chấm. B2
 
 ## Gỡ bỏ
 Xoá phần đã thêm ở ba file cũ, xoá các file của mô-đun, xoá các bảng `b1_*` nếu không cần kết quả nữa, rồi xoá cache như bước 5.
+
+
+## Khu "Phòng học & thi" A1–B1 (thêm 24/12/2026)
+
+Địa chỉ `/phong-hoc`, quản trị ở `/admin/phong-hoc`. Mã nằm trong `app/KiemTra`, `app/Http/Controllers/KiemTra`, `routes/phong-hoc.php`, `resources/views/phong-hoc`, `public/kiem-tra`. Dữ liệu ở các bảng `kt_*`; tài khoản và khoá AI dùng chung với phòng thi thử.
+
+- **Đề và file nghe** để ở `storage/app/kiem-tra` (`de/*.json`, `am-thanh/*.m4a`), không đưa lên GitHub. Tạo lại bằng `python3 "Bộ đề A1/.du_lieu_nguon/xuat_web.py" <thư mục đích>`. Hiện có 8 đề A1.1. Đổi chỗ để bằng `KIEM_TRA_THU_MUC` trong `.env`.
+- **Không** tạo thư mục `public/phong-hoc`: trùng địa chỉ thì trang không mở được.
+- **Đưa bản mới lên:** sao lưu, tải mã và đề lên, xoá `bootstrap/cache/config.php`, `bootstrap/cache/routes-v7.php`, `storage/framework/views/*.php`, rồi vào **Cài đặt khu học** bấm **Tạo bảng** (hoặc `php artisan migrate --path=database/migrations/2026_12_24_000001_create_kiem_tra_tables.php`).
+- **Kiểm tra sau khi đưa lên:** `/storage/app/kiem-tra/de/a11-1.json` phải trả 403.
+- **Ẩn/mở:** mặc định ẩn, chỉ giáo viên và học viên của lớp đánh dấu "chạy thử" vào được. Mở ở **Cài đặt khu học**. Giới hạn khu ôn B1/B2 theo lớp là công tắc riêng, mặc định tắt.
+- **Kiểm thử:** `vendor/bin/phpunit --filter PhongHoc` (chạy trên CSDL trong bộ nhớ, không đụng dữ liệu thật).
+- **Bản sao lưu trước lần cài đầu:** `~/sao-luu-phong-hoc` trên hosting. Quay lại bản cũ: `bash ~/ph/d.sh`.

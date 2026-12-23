@@ -2,6 +2,7 @@
 
 namespace App\ThiThuB1;
 
+use App\KiemTra\Kt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
@@ -63,6 +64,12 @@ class TaiKhoan
         LaravelDb::transaction(function () use ($id) {
             foreach (['attempts', 'practice', 'review', 'reports', 'vocab', 'diagnostic', 'writing_practice'] as $t) {
                 Db::caHai($t)->where('user_id', $id)->delete();
+            }
+            if (Kt::coBang()) { // khu Phòng học & thi
+                Kt::b('noi')->whereIn('ghi_danh_id', Kt::b('ghi_danh')->where('user_id', $id)->pluck('id'))->delete();
+                foreach (['bai_lam', 'ghi_danh', 'quyen', 'gv_lop', 'ma'] as $t) {
+                    Kt::b($t)->where('user_id', $id)->delete();
+                }
             }
             Db::b('users')->where('id', $id)->delete();
         });

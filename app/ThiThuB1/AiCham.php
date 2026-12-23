@@ -182,7 +182,7 @@ class AiCham
         return $out;
     }
 
-    private static function goi(array $body): array
+    public static function goi(array $body): array
     {
         if (function_exists('set_time_limit')) {
             @set_time_limit(300);

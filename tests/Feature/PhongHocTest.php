@@ -1,0 +1,529 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\KiemTra\Buoi;
+use App\KiemTra\Cham;
+use App\KiemTra\De;
+use App\KiemTra\HocPhan;
+use App\KiemTra\HocVien;
+use App\KiemTra\Kt;
+use App\KiemTra\Quyen;
+use App\KiemTra\TongKet;
+use App\ThiThuB1\CaiDat;
+use App\ThiThuB1\Db;
+use App\ThiThuB1\TaiKhoan;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** Khu Phòng học & thi: đi hết một học phần, và các trường hợp phải chặn. Chạy trên CSDL trong bộ nhớ. */
+class PhongHocTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $gv;
+
+    public function createApplication()
+    {
+        foreach (['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:'] as $k => $v) {
+            putenv("$k=$v");
+            $_ENV[$k] = $_SERVER[$k] = $v;
+        }
+
+        return parent::createApplication();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (!De::co('A1.1', 1)) {
+            $this->markTestSkipped('Chưa có đề trong ' . De::thuMuc());
+        }
+        config(['thi_thu_b1.ai_key' => 'thu', 'thi_thu_b1.ai_url' => 'https://ai.test']);
+        CaiDat::ghi('kt_mo', '1');
+        CaiDat::ghi('kt_gioi_han', '0');
+        $this->gv = TaiKhoan::tao('Cô Hương', '', 'teacher');
+        $this->ai('full');
+        $this->withCredentials(); // yêu cầu JSON cũng gửi cookie
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        Quyen::quen();
+        parent::tearDown();
+    }
+
+    /* ===== Công cụ ===== */
+
+    private function ai(string ...$muc): void
+    {
+        $i = 0;
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::fake(function ($r) use (&$i, $muc) {
+            $n = substr_count(explode('</kriterien>', explode('<kriterien>', $r['messages'][0]['content'])[1])[0], '. ');
+            $m = $muc[$i++ % count($muc)];
+            if ($m === 'loi') {
+                return Http::response(['error' => ['message' => 'x']], 401);
+            }
+            $o = ['criteria' => array_fill(0, $n, ['quote' => '', 'reason' => 'Vì sao', 'level' => $m]), 'errors' => [['wrong' => 'KHÔNG CÓ TRONG BÀI', 'right' => 'x', 'why' => 'y']], 'suspicion' => 'none', 'comment' => 'Tốt'];
+
+            return Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode($o)]]]);
+        });
+    }
+
+    private function qt()
+    {
+        $this->flushCookies();
+
+        return $this->withSession(['admin_user' => ['name' => 'Quản lý', 'is_active' => true]]);
+    }
+
+    private function flushCookies(): void
+    {
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+    }
+
+    /** Đăng nhập thật bằng mã hoặc tên và PIN, giữ cookie cho các lượt sau */
+    private function la(string $ten, string $pin): void
+    {
+        $this->flushCookies();
+        $r = $this->post('/phong-hoc/dang-nhap', ['name' => $ten, 'pin' => $pin]);
+        $r->assertRedirect(route('kt.vao'))->assertSessionMissing('kt_loi');
+        $this->withCookie('b1_phien', $r->getCookie('b1_phien')->getValue());
+    }
+
+    private function lop(string $hp, array $them = []): object
+    {
+        $id = Kt::b('lop')->insertGetId($them + ['ten' => "Lớp $hp " . uniqid(), 'hoc_phan' => $hp, 'tao_luc' => Db::luc()]);
+        Kt::b('gv_lop')->insert(['lop_id' => $id, 'user_id' => $this->gv['id']]);
+
+        return Kt::b('lop')->where('id', $id)->first();
+    }
+
+    private function hv(object $lop, string $ten = 'Nguyễn Thị Lan'): array
+    {
+        $t = HocVien::tao($ten);
+        $t['gd'] = HocVien::vaoLop($t['id'], $lop);
+
+        return $t;
+    }
+
+    private function mo(object $lop, int $bai, string $loai = 'chinh', array $gd = []): object
+    {
+        $this->assertNull(Buoi::mo($lop, $bai, $loai, false, $gd, 'Cô Hương'));
+
+        return Kt::b('buoi')->where('lop_id', $lop->id)->where('trang_thai', 'mo')->first();
+    }
+
+    /** Học viên đang đăng nhập làm trọn một bài: đúng $dung câu đầu */
+    private function lam(object $buoi, int $dung = 99, string $viet = 'Ich heiße Lan.'): object
+    {
+        $r = $this->post('/phong-hoc/vao-phong', ['ma' => $buoi->ma_phong])->assertSessionMissing('kt_loi');
+        if ($c = $r->getCookie('kt_may')) {
+            $this->withCookie('kt_may', $c->getValue());
+        }
+        $url = $r->headers->get('Location');
+        $this->get($url)->assertOk()->assertSee('Bắt đầu làm bài');
+        $this->post($url . '/bat-dau')->assertRedirect();
+        $this->get($url)->assertOk()->assertDontSee('dap_an', false)->assertDontSee('loi_thoai', false)->assertDontSee('bai_mau', false)->assertDontSee('giai_thich', false);
+        $id = (int) basename($url);
+        $l = Kt::b('bai_lam')->where('id', $id)->first();
+        $tl = [];
+        foreach (De::cau(De::lay($l->de)) as $n => $c) {
+            $tl[$n] = count($tl) < $dung ? $c['dap_an'] : 'z';
+        }
+        $this->postJson($url . '/luu', ['tl' => $tl, 'viet' => $viet])->assertOk()->assertJson(['lam' => true]);
+        $this->postJson($url . '/nop', ['tl' => $tl, 'viet' => $viet])->assertOk();
+        $this->postJson($url . '/cham', [])->assertOk();
+
+        return Kt::b('bai_lam')->where('id', $id)->first();
+    }
+
+    /* ===== Đề và chấm ===== */
+
+    public function test_tam_de_a11_du_va_dap_an_dung_duoc_diem_toi_da()
+    {
+        foreach ([1, 2, 3, 4] as $b) {
+            foreach (['chinh', 'lai'] as $loai) {
+                $de = De::lay(De::maDe('A1.1', $b, $loai));
+                $this->assertFileExists(De::thuMuc("am-thanh/{$de['id']}.m4a"));
+                $tl = array_map(fn ($c) => $c['dap_an'], De::cau($de));
+                $d = Cham::tinh($de, $tl, (float) array_sum(array_column($de['viet']['tieu_chi'], 'toi_da')));
+                $this->assertEquals(100.0, $d['pt']);
+                $this->assertEquals($b === 4 ? 50 : 30, $d['max']);
+                $this->assertEquals(0.0, Cham::tinh($de, [], 0.0)['pt']);
+            }
+        }
+    }
+
+    public function test_o_bieu_mau_nhan_cach_viet_dung_va_tu_choi_cach_sai()
+    {
+        $c = fn ($id, $n) => De::cau(De::lay($id))[$n];
+        // Ví dụ có đáp án thật nên để cạnh đề, không đưa lên GitHub
+        foreach (json_decode(file_get_contents(De::thuMuc('thu-o.json')), true) as [$id, $n, $v, $dung]) {
+            $this->assertSame((bool) $dung, Cham::dung($c($id, $n), $v), "$id câu $n: $v");
+        }
+    }
+
+    /* ===== Một học phần trọn vẹn ===== */
+
+    public function test_mot_hoc_phan_tu_tao_lop_den_len_lop()
+    {
+        // Quản lý tạo lớp, dán danh sách từ Excel có cột số thứ tự
+        $this->qt()->post('/admin/phong-hoc/lop-hoc', ['ten' => 'A1.1 – Tối', 'hoc_phan' => 'A1.1', 'gv' => $this->gv['id'], 'ds' => "1\tNguyễn Thị Lan\n2\tTrần Văn Nam\n\n"])->assertRedirect();
+        $them = session('kt_them');
+        $this->assertCount(2, $them['moi']);
+        [$lan, $nam] = $them['moi'];
+        $lop = Kt::b('lop')->first();
+        $this->get('/admin/phong-hoc/lop-hoc/' . $lop->id)->assertOk();
+
+        foreach ([1, 2, 3, 4] as $bai) {
+            $this->la('Cô Hương', $this->gv['pin']);
+            $this->get("/phong-hoc/giao-vien/lop/$lop->id")->assertOk()->assertSee('Mở bài cho lớp');
+            $this->post("/phong-hoc/giao-vien/lop/$lop->id", ['viec' => 'mo', 'bai' => $bai])->assertSessionMissing('kt_loi');
+            $b = Kt::b('buoi')->where('trang_thai', 'mo')->first();
+            $this->get("/phong-hoc/giao-vien/lop/$lop->id")->assertOk()->assertSee($b->ma_phong);
+
+            $this->la($lan['ma'], $lan['pin']);
+            $this->get('/phong-hoc/trang-cua-toi')->assertOk()->assertSee('đang mở')->assertDontSee($b->ma_phong);
+            $l = $this->lam($b);
+            $this->assertSame('xong', $l->trang_thai);
+            $this->assertEquals(100, $l->phan_tram);
+            // Chưa đóng: chưa xem được điểm
+            $this->get("/phong-hoc/ket-qua/$l->id")->assertRedirect(route('kt.trang'));
+            $t = $this->get('/phong-hoc/trang-cua-toi')->assertOk()->assertSee('Bạn đã nộp bài')->getContent();
+            $this->assertSame($bai - 1, substr_count($t, '100%')); // chỉ có điểm các bài đã đóng
+
+            $this->la('trần văn nam', $nam['pin']);
+            $this->lam($b, $bai === 4 ? 33 : 20);
+
+            $this->la('Cô Hương', $this->gv['pin']);
+            $this->assertStringContainsString('2 trên 2 đã nộp', $this->getJson("/phong-hoc/giao-vien/lop/$lop->id/theo-doi")->assertOk()->json('html'));
+            $this->post("/phong-hoc/giao-vien/lop/$lop->id", ['viec' => 'dong'])->assertRedirect();
+            $this->get("/phong-hoc/giao-vien/lop/$lop->id")->assertOk()->assertSee('Kết quả ' . HocPhan::BAI[$bai]);
+
+            $this->la($lan['ma'], $lan['pin']);
+            $this->get("/phong-hoc/ket-qua/$l->id")->assertOk()->assertSee('Bạn làm đúng tất cả các câu');
+        }
+
+        // Nói, tổng kết, gửi duyệt
+        $this->la('Cô Hương', $this->gv['pin']);
+        $u = "/phong-hoc/giao-vien/lop/$lop->id";
+        $g = Kt::b('ghi_danh')->orderBy('id')->get();
+        $this->post($u, ['viec' => 'noi', 'noi' => [$g[0]->id => ['14,5'], $g[1]->id => ['16']]])->assertSessionHas('kt_loi');
+        $this->post($u, ['viec' => 'noi', 'noi' => [$g[0]->id => ['14,5'], $g[1]->id => ['10']]])->assertSessionMissing('kt_loi');
+        $this->get("$u?muc=len-lop")->assertOk()->assertSee('Lên A1.2');
+        $this->get("$u?muc=hoc-vien")->assertOk();
+        $this->assertEquals(round(100 * .3 + 100 * .5 + 14.5 / 15 * 100 * .2, 1), TongKet::tinh($g[0])['t']);
+        $this->get("$u/tong-ket/{$g[1]->id}")->assertOk()->assertSee('Hệ thống gợi ý');
+        $this->post("$u/tong-ket/{$g[1]->id}", ['ket_luan' => 'hoc_lai', 'nhan_xet' => ''])->assertSessionHas('kt_loi'); // khác gợi ý phải có lý do
+        $this->post("$u/tong-ket/{$g[1]->id}", ['ket_luan' => 'len_kem', 'nhan_xet' => 'Cần nghe thêm mỗi ngày.'])->assertSessionMissing('kt_loi');
+        $csv = $this->get("$u/bang-diem.csv")->assertOk()->getContent();
+        $this->assertStringContainsString('Trần Văn Nam', $csv);
+        $this->post($u, ['viec' => 'gui'])->assertSessionHas('kt_ok');
+        $this->post("$u/tong-ket/{$g[1]->id}", ['ket_luan' => 'len', 'nhan_xet' => 'đổi sau khi gửi thì không được'])->assertSessionHas('kt_loi');
+
+        // Quản lý duyệt, chuyển sang A1.2
+        $a12 = $this->lop('A1.2');
+        $this->qt()->get('/admin/phong-hoc/tong-quan')->assertOk()->assertSee('Duyệt lên lớp');
+        $this->get('/admin/phong-hoc/duyet')->assertOk()->assertSee('Cần nghe thêm mỗi ngày.');
+        $this->post('/admin/phong-hoc/duyet', ['lop' => $lop->id, 'len' => $a12->id])->assertSessionHas('kt_ok');
+        $this->assertSame(['A1.2'], HocVien::dangHoc($lan['id'])->pluck('hoc_phan')->all());
+        $this->la($nam['ma'], $nam['pin']);
+        $this->get('/phong-hoc/trang-cua-toi')->assertOk()->assertSee('Lộ trình A1.2')->assertSee('Kết quả các học phần trước')->assertSee('Cần nghe thêm mỗi ngày.')->assertDontSee('Lộ trình A1.1');
+    }
+
+    /* ===== Chặn ===== */
+
+    public function test_moi_nguoi_chi_vao_duoc_phan_cua_minh()
+    {
+        $l1 = $this->lop('A1.1');
+        $a = $this->hv($l1);
+        $b = $this->hv($this->lop('A1.1'), 'Người Lớp Khác');
+        $buoi = $this->mo($l1, 1);
+        $this->get('/phong-hoc/trang-cua-toi')->assertRedirect(route('kt.vao'));
+        $this->la($b['ma'], $b['pin']);
+        $this->post('/phong-hoc/vao-phong', ['ma' => $buoi->ma_phong])->assertSessionHas('kt_loi'); // lớp khác, dù biết mã
+        $this->get('/phong-hoc/giao-vien')->assertRedirect(route('kt.vao'));
+        $this->get('/admin/phong-hoc/tong-quan')->assertRedirect(route('admin.login'));
+        $this->la($a['ma'], $a['pin']);
+        $this->post('/phong-hoc/vao-phong', ['ma' => '0000'])->assertSessionHas('kt_loi');
+        $l = $this->lam($buoi);
+        $this->post('/phong-hoc/vao-phong', ['ma' => $buoi->ma_phong])->assertSessionHas('kt_loi'); // đã nộp
+        $this->get("/phong-hoc/lam/$l->id/am-thanh")->assertNotFound();
+        $this->la($b['ma'], $b['pin']);
+        foreach (['ket-qua', 'lam'] as $x) {
+            $this->get("/phong-hoc/$x/$l->id")->assertNotFound();
+        }
+        // Giáo viên khác không thấy lớp, không thấy bài
+        $k = TaiKhoan::tao('Thầy Nam', '', 'teacher');
+        $this->la('Thầy Nam', $k['pin']);
+        $this->get("/phong-hoc/giao-vien/lop/$l1->id")->assertNotFound();
+        $this->post("/phong-hoc/giao-vien/lop/$l1->id", ['viec' => 'dong'])->assertNotFound();
+        $this->get("/phong-hoc/giao-vien/bai/$l->id")->assertNotFound();
+        // Dạy thay còn hạn thì thấy, hết hạn thì thôi
+        Kt::b('gv_lop')->insert(['lop_id' => $l1->id, 'user_id' => $k['id'], 'den_ngay' => Db::bayGio()->format('Y-m-d')]);
+        $this->get("/phong-hoc/giao-vien/lop/$l1->id")->assertOk();
+        Kt::b('gv_lop')->where('user_id', $k['id'])->update(['den_ngay' => Db::bayGio()->subDay()->format('Y-m-d')]);
+        $this->get("/phong-hoc/giao-vien/lop/$l1->id")->assertNotFound();
+    }
+
+    public function test_mot_may_het_gio_va_cong_gio()
+    {
+        $lop = $this->lop('A1.1');
+        $a = $this->hv($lop);
+        $b = $this->mo($lop, 1);
+        $this->la($a['ma'], $a['pin']);
+        $r = $this->post('/phong-hoc/vao-phong', ['ma' => $b->ma_phong]);
+        $url = $r->headers->get('Location');
+        $may = $r->getCookie('kt_may')->getValue();
+        $this->withCookie('kt_may', $may)->post("$url/bat-dau");
+        $id = (int) basename($url);
+        // Máy khác
+        $this->withCookie('kt_may', str_repeat('a', 40))->postJson("$url/luu", ['tl' => ['1' => 'a']])->assertStatus(409);
+        $this->post('/phong-hoc/vao-phong', ['ma' => $b->ma_phong])->assertSessionHas('kt_loi');
+        Kt::b('bai_lam')->where('id', $id)->update(['may' => null]);
+        $this->post('/phong-hoc/vao-phong', ['ma' => $b->ma_phong])->assertSessionMissing('kt_loi');
+        $this->postJson("$url/luu", ['tl' => ['1' => 'a', '999' => 'x', '2' => ['mảng']], 'nghe' => 30])->assertOk();
+        $l = Kt::b('bai_lam')->where('id', $id)->first();
+        $this->assertSame('{"1":"a"}', $l->tra_loi);
+        $this->assertEquals(30, $l->nghe_giay);
+        $this->postJson("$url/luu", ['nghe' => 5])->assertOk();
+        $this->assertEquals(30, Kt::b('bai_lam')->where('id', $id)->value('nghe_giay')); // không tua lùi
+        // Hết giờ: không nhận thêm, tự nộp với câu đã lưu
+        Kt::b('bai_lam')->where('id', $id)->update(['het_gio' => Db::bayGio()->subMinutes(2)->format('Y-m-d H:i:s')]);
+        $this->postJson("$url/luu", ['tl' => ['1' => 'b', '2' => 'b']])->assertOk()->assertJson(['lam' => false]);
+        $l = Kt::b('bai_lam')->where('id', $id)->first();
+        $this->assertSame('{"1":"a"}', $l->tra_loi);
+        $this->assertSame('xong', $l->trang_thai); // không viết gì: 0 điểm viết, không cần AI
+    }
+
+    public function test_vang_lam_bu_thi_lai_va_vao_muon()
+    {
+        $lop = $this->lop('A1.1');
+        $a = $this->hv($lop);
+        $v = $this->hv($lop, 'Bạn Vắng');
+        $b = $this->mo($lop, 1);
+        $this->la($a['ma'], $a['pin']);
+        $this->lam($b, 5);
+        Buoi::dong($b, 'x');
+        $r = Buoi::canRieng($lop, 1);
+        $this->assertSame(['lai', 'bu'], array_column($r, 'viec'));
+        $this->assertNotNull($r[0]['tu']);
+        $this->assertNotNull(Buoi::mo($lop, 1, 'lai', false, [$a['gd']], 'x')); // chưa đủ 7 ngày
+        $this->assertNotNull(Buoi::mo($lop, 1, 'chinh', false, [], 'x'));       // bài chính chỉ mở một lần
+        Kt::b('bai_lam')->update(['nop_luc' => Db::bayGio()->subDays(8)->format('Y-m-d H:i:s')]);
+        $b2 = $this->mo($lop, 1, 'lai', [$a['gd'], $v['gd']]);
+        $this->la($a['ma'], $a['pin']);
+        $l = $this->lam($b2);
+        $this->assertSame('a11-1-lai', $l->de);
+        $this->assertEquals(1, $l->thi_lai);
+        $this->la($v['ma'], $v['pin']);
+        $this->assertEquals(0, $this->lam($b2)->thi_lai);
+        Buoi::dong($b2, 'x');
+        $this->assertSame([], Buoi::canRieng($lop, 1)); // thi lại chỉ một lần
+        $this->assertSame(100.0, TongKet::tinh(Kt::b('ghi_danh')->where('id', $a['gd'])->first())['bai'][1]); // lấy lần cao hơn
+        // Vào lớp sau Bài 1: bài đó không tính
+        $m = $this->hv($lop, 'Vào Muộn');
+        $this->assertSame('1', Kt::b('ghi_danh')->where('id', $m['gd'])->value('bo_bai'));
+        // Chuyển lớp giữa chừng: kết quả đi theo, lớp mới mở lại bài đó thì không phải làm nữa
+        $lop2 = $this->lop('A1.1');
+        $this->assertSame($a['gd'], HocVien::vaoLop($a['id'], $lop2));
+        $this->mo($lop2, 1);
+        $this->assertSame([], Buoi::dangMo($a['id']));
+    }
+
+    public function test_ai_lech_hoac_loi_thi_chuyen_giao_vien()
+    {
+        $lop = $this->lop('A1.1');
+        $a = $this->hv($lop);
+        $this->ai('full', 'none');
+        $b = $this->mo($lop, 1);
+        $this->la($a['ma'], $a['pin']);
+        $l = $this->lam($b);
+        $this->assertEquals([1, 'nop', null], [$l->cho_gv, $l->trang_thai, $l->phan_tram]);
+        Http::assertSentCount(2);
+        foreach (Http::recorded() as [$q]) {
+            $this->assertStringNotContainsString($a['name'], $q->body());
+        }
+        Buoi::dong($b, 'x');
+        $this->get("/phong-hoc/ket-qua/$l->id")->assertOk()->assertSee('Đang chấm bài viết');
+        $this->la('Cô Hương', $this->gv['pin']);
+        $this->get('/phong-hoc/giao-vien/cho-xem')->assertOk()->assertSee('lệch nhau');
+        $this->get("/phong-hoc/giao-vien/bai/$l->id")->assertOk()->assertSee('AI lượt 2');
+        $this->post("/phong-hoc/giao-vien/bai/$l->id", ['diem' => ['1', '1', '0.5', '3']])->assertSessionHas('kt_loi');
+        $this->post("/phong-hoc/giao-vien/bai/$l->id", ['diem' => ['1', '1', '0.5', '0'], 'o' => ['23' => '0'], 'nhan_xet' => 'Khá'])->assertSessionMissing('kt_loi');
+        $l = Kt::b('bai_lam')->where('id', $l->id)->first();
+        $this->assertEquals(round((26 - 1 + 2.5) / 30 * 100, 1), $l->phan_tram);
+        $this->la($a['ma'], $a['pin']);
+        $this->get("/phong-hoc/ket-qua/$l->id")->assertOk()->assertSee('27,5 / 30');
+        $this->post("/phong-hoc/ket-qua/$l->id/xem-lai", ['ly_do' => 'Câu 3'])->assertSessionHas('kt_ok');
+        $this->assertEquals(1, Kt::b('bai_lam')->where('id', $l->id)->value('cho_gv'));
+        // Khoá AI hỏng
+        $this->ai('loi');
+        $b = $this->mo($lop, 2);
+        $this->assertEquals(1, $this->lam($b)->cho_gv);
+    }
+
+    public function test_sat_moc_thi_cuoi_va_goi_y_tong_ket()
+    {
+        $lop = $this->lop('A1.1');
+        $a = $this->hv($lop);
+        $b = $this->mo($lop, 4);
+        $this->la($a['ma'], $a['pin']);
+        $this->assertEquals(1, $this->lam($b, 25)->cho_gv); // 25 + 5 = 30/50 = 60%
+        $tk = function (array $bai, float $v, float $n, array $kn = []) use ($lop) {
+            $h = $this->hv($lop, 'HV ' . uniqid());
+            $dl = [];
+            foreach ($bai + [4 => $v] as $i => $p) {
+                if ($p !== null) {
+                    $dl[$i] = [(object) ['phan_tram' => $p, 'buoi_tt' => 'dong', 'diem' => json_encode(['kn' => $kn ?: ['nghe' => [6, 10]]])]];
+                }
+            }
+            Kt::b('noi')->insert(['ghi_danh_id' => $h['gd'], 'diem' => $n / 100 * 15, 'toi_da' => 15, 'nguoi' => 'x', 'luc' => Db::luc()]);
+
+            return TongKet::tinh(Kt::b('ghi_danh')->where('id', $h['gd'])->first(), $dl);
+        };
+        $x = $tk([1 => 80.0, 2 => 70.0, 3 => 60.0], 75, 80);
+        $this->assertEquals([74.5, 'len'], [$x['t'], $x['goi_y'][0]]);
+        $this->assertSame('len_kem', $tk([1 => 80.0, 2 => 70.0, 3 => 60.0], 75, 80, ['nghe' => [4, 10]])['goi_y'][0]);
+        $x = $tk([1 => 90.0, 2 => 90.0, 3 => 90.0], 48, 80); // đạt chung nhưng bài viết dưới sàn
+        $this->assertEquals(['thi_lai', [4]], [$x['goi_y'][0], $x['thi_lai_bai']]);
+        $x = $tk([1 => 30.0, 2 => 50.0, 3 => 40.0], 65, 62); // hai phần cuối đạt, ba bài kéo xuống
+        $this->assertEquals(['thi_lai', [1]], [$x['goi_y'][0], $x['thi_lai_bai']]);
+        $x = $tk([1 => 60.0, 2 => 60.0, 3 => 60.0], 70, 40);
+        $this->assertTrue($x['thi_lai_noi']);
+        $this->assertNull($tk([1 => 80.0, 2 => null, 3 => 80.0], 80, 80)['goi_y']); // vắng một bài: chưa tổng kết
+        // Vào sau cả ba bài: 50 : 20
+        $h = $this->hv($lop, 'Vào Cuối');
+        Kt::b('ghi_danh')->where('id', $h['gd'])->update(['bo_bai' => '1,2,3']);
+        Kt::b('noi')->insert(['ghi_danh_id' => $h['gd'], 'diem' => 12, 'toi_da' => 15, 'nguoi' => 'x', 'luc' => Db::luc()]);
+        $x = TongKet::tinh(Kt::b('ghi_danh')->where('id', $h['gd'])->first(), [4 => [(object) ['phan_tram' => 66.0, 'buoi_tt' => 'dong', 'diem' => '{"kn":{}}']]]);
+        $this->assertEquals(70.0, $x['t']);
+    }
+
+    /* ===== Quyền vào khu ôn B1, B2 ===== */
+
+    public function test_quyen_khu_on_theo_lop()
+    {
+        $ds = ['A1.1' => [0, 0], 'A2.2' => [0, 0], 'B1.1' => [0, 0], 'B1.2' => [1, 0], 'ON-B1' => [1, 0], 'ON-B2' => [0, 1]];
+        foreach ($ds as $hp => $dung) {
+            $h = $this->hv($this->lop($hp), "HV $hp");
+            Quyen::quen();
+            $q = Quyen::cua($h['id']);
+            $this->assertSame([(bool) $dung[0], (bool) $dung[1]], [$q['b1'], $q['b2']], $hp);
+        }
+        $h = $this->hv($this->lop('B1.1', ['mo_on_b1' => true]), 'Mở sớm');
+        $this->assertTrue(Quyen::cua($h['id'])['b1']);
+        $h = $this->hv($this->lop('A1.1'), 'Hai lớp');
+        HocVien::vaoLop($h['id'], $this->lop('ON-B2'));
+        Quyen::quen();
+        $this->assertTrue(Quyen::cua($h['id'])['b2']);
+        // Hạn: hết ngày thì hết quyền
+        Quyen::cap($h['id'], 'b1', Db::bayGio()->format('Y-m-d'), 'cap');
+        $this->assertTrue(Quyen::cua($h['id'])['b1']);
+        Quyen::cap($h['id'], 'b1', Db::bayGio()->subDay()->format('Y-m-d'), 'cap');
+        $this->assertFalse(Quyen::cua($h['id'])['b1']);
+    }
+
+    public function test_cong_tac_gioi_han_va_giu_quyen_tam()
+    {
+        config(['thi_thu_b1.thu_muc' => env('B1_THU_MUC', storage_path('app/b1'))]);
+        $a = $this->hv($this->lop('A1.1'));
+        $cu = TaiKhoan::tao('Học Viên Cũ', 'B1', 'student');
+        $cu2 = TaiKhoan::tao('Chỉ B2', '', 'student');
+        Db::b('vocab'); // có bảng
+        Db::caHai('practice')->insert(['user_id' => $cu2['id'], 'exam_id' => 'b2-x'] + $this->cotThua('practice'));
+        $this->la($a['ma'], $a['pin']);
+        $this->get('/thi-thu-tieng-duc-b1/phong')->assertOk(); // tắt: như trước nay
+        $this->qt()->post('/admin/phong-hoc/cai-dat', ['viec' => 'bat_gioi_han'])->assertSessionHas('kt_ok');
+        $this->assertTrue(Kt::gioiHan());
+        $this->la($a['ma'], $a['pin']);
+        foreach (['b1', 'b2'] as $c) {
+            $this->get("/thi-thu-tieng-duc-$c/phong")->assertRedirect(route('kt.vao'));
+        }
+        $this->get('/thi-thu-tieng-duc-b1/so-tu')->assertOk();
+        $this->la('Học Viên Cũ', $cu['pin']);
+        $this->get('/thi-thu-tieng-duc-b1/phong')->assertOk();
+        $q = Quyen::cua($cu2['id']);
+        $this->assertSame([false, true], [$q['b1'], $q['b2']]);
+        $this->la('Cô Hương', $this->gv['pin']);
+        $this->get('/thi-thu-tieng-duc-b1/phong')->assertOk();
+    }
+
+    /** Cột bắt buộc khác của bảng, để thêm dòng thử */
+    private function cotThua(string $bang): array
+    {
+        $o = [];
+        foreach (\Illuminate\Support\Facades\DB::select("pragma table_info(b1_$bang)") as $c) {
+            if ($c->notnull && $c->dflt_value === null && !$c->pk && !in_array($c->name, ['user_id', 'exam_id'], true)) {
+                $o[$c->name] = str_contains($c->type, 'int') ? 0 : '[]';
+            }
+        }
+
+        return $o;
+    }
+
+    public function test_khu_dang_an_chi_lop_chay_thu_vao_duoc()
+    {
+        CaiDat::ghi('kt_mo', '0');
+        $a = $this->hv($this->lop('A1.1'));
+        $t = $this->hv($this->lop('A1.1', ['thu' => true]), 'Học Viên Thử');
+        $this->la($a['ma'], $a['pin']);
+        $this->get('/phong-hoc')->assertOk()->assertSee('sắp mở');
+        $this->get('/phong-hoc/trang-cua-toi')->assertRedirect(route('kt.vao'));
+        $this->la($t['ma'], $t['pin']);
+        $this->get('/phong-hoc/trang-cua-toi')->assertOk();
+        $this->qt()->post('/admin/phong-hoc/cai-dat', ['viec' => 'bat_gioi_han'])->assertSessionHas('kt_loi');
+    }
+
+    /* ===== Tài khoản ===== */
+
+    public function test_trung_ten_dang_nhap_bang_ma()
+    {
+        $lop = $this->lop('A1.1');
+        $a = $this->hv($lop);
+        $u = "/admin/phong-hoc/lop-hoc/$lop->id";
+        $this->qt()->post($u, ['viec' => 'them', 'ds' => "nguyễn thị  lan\nTC9999\n12345"])->assertRedirect();
+        $t = session('kt_them');
+        $this->assertCount(1, $t['trung']);
+        $this->assertCount(2, $t['loi']);
+        $this->get($u)->assertOk()->assertSee('trùng họ tên');
+        $this->post($u, ['viec' => 'trung', 'nguoi' => [['ten' => 'Nguyễn Thị Lan', 'chon' => 'moi']]])->assertRedirect();
+        $b = session('kt_them')['moi'][0];
+        $this->assertNotSame($a['ma'], $b['ma']);
+        $this->la($a['ma'], $a['pin']);
+        $this->la(strtolower($b['ma']), $b['pin']);
+        $this->la('Nguyễn Thị Lan', $b['pin']); // tên trùng: PIN chỉ ra đúng người
+        $this->get('/phong-hoc/trang-cua-toi')->assertSee($b['ma']);
+        $this->flushCookies();
+        $this->post('/phong-hoc/dang-nhap', ['name' => $a['ma'], 'pin' => '000'])->assertSessionHas('kt_loi');
+    }
+
+    public function test_quan_ly_doi_lop_bao_luu_va_ket_thuc_lop()
+    {
+        $lop = $this->lop('B1.2');
+        $a = $this->hv($lop);
+        $u = "/admin/phong-hoc/hoc-vien/{$a['id']}";
+        $this->qt()->get($u)->assertOk()->assertSee('Khu ôn và thi thử telc B1');
+        $this->get('/admin/phong-hoc/hoc-vien?tim=lan')->assertOk()->assertSee($a['ma']);
+        $this->post($u, ['viec' => 'bao_luu', 'gd' => $a['gd']])->assertSessionHas('kt_ok');
+        Quyen::quen();
+        $this->assertFalse(Quyen::cua($a['id'])['b1']);
+        $this->post($u, ['viec' => 'hoc_tiep', 'gd' => $a['gd']])->assertSessionHas('kt_ok');
+        $this->post("/admin/phong-hoc/lop-hoc/$lop->id", ['viec' => 'ket_thuc'])->assertSessionHas('kt_ok');
+        Quyen::quen();
+        $q = Quyen::cua($a['id']);
+        $this->assertTrue($q['b1']);
+        $this->assertSame(Db::bayGio()->addMonths(3)->format('Y-m-d'), $q['han']['b1']);
+        foreach (['tong-quan', 'lop-hoc', 'hoc-vien', 'duyet', 'cai-dat', 'cho-xem', "lop/$lop->id", "lop-hoc/$lop->id"] as $x) {
+            $this->get("/admin/phong-hoc/$x")->assertOk();
+        }
+        TaiKhoan::xoa($a['id']);
+        $this->assertSame(0, Kt::b('ghi_danh')->where('user_id', $a['id'])->count());
+    }
+}
