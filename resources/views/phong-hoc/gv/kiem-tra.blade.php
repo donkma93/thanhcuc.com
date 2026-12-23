@@ -27,7 +27,7 @@
             <div><h2>{{ HocPhan::BAI[$k] }}</h2>
                 <p class="muted" style="margin-top:4px">{{ ucfirst(HocPhan::baiHoc($lop->hoc_phan, $k)) }}{{ $de ? ", {$de['phut']} phút, {$de['diem']} điểm" : '' }}. Lớp có {{ $so }} học viên.{{ $td['ngay'] ? ' Dự kiến ngày ' . Kt::ngay($td['ngay']) . '.' : '' }}</p></div>
             @if (!$de)
-                <p class="alert err">Đề {{ $lop->hoc_phan }} chưa được đưa lên web.</p>
+                <p class="alert err">Đề {{ HocPhan::BAI[$k] }} {{ $lop->hoc_phan }} chưa được đưa lên web.</p>
             @elseif (!$so)
                 <p class="alert err">Lớp chưa có học viên.</p>
             @else

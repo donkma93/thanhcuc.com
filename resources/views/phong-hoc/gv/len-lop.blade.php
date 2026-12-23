@@ -1,13 +1,13 @@
 @php
     use App\KiemTra\{HocPhan, Kt, TongKet, Trang as T};
-    $max = config('kiem_tra.noi_toi_da');
+    [$max, $chia] = HocPhan::noi($lop->hoc_phan);
     $noi = Kt::b('noi')->whereIn('ghi_danh_id', $hv->pluck('id'))->orderBy('id')->get()->groupBy('ghi_danh_id');
     $p = fn ($x) => $x === null ? '–' : Kt::so($x) . '%';
     $du = $hv->filter(fn ($g) => $tk[$g->id]['goi_y'] && $g->tk_trang_thai !== 'gui')->count();
 @endphp
 <section class="card hop">
     <h2>Điểm Nói</h2>
-    <p class="muted" style="margin-top:4px">Giáo viên chấm trực tiếp ở Thi cuối, tối đa {{ $max }} điểm, theo bước 0,5. Teil 1: 3 điểm, Teil 2: 6 điểm, Teil 3: 6 điểm.</p>
+    <p class="muted" style="margin-top:4px">Giáo viên chấm trực tiếp ở Thi cuối, tối đa {{ $max }} điểm, theo bước 0,5. {{ $chia }}</p>
     <form method="post" action="{{ T::r('lop', $lop->id) }}" data-mot-lan="Đang lưu…">@csrf<input type="hidden" name="viec" value="noi">
         <div class="tl"><table class="tbl"><thead><tr><th>Học viên</th><th>Lần 1</th><th>Thi lại</th></tr></thead><tbody>
         @foreach ($hv as $g)

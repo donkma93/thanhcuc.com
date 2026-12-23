@@ -13,6 +13,7 @@ use App\KiemTra\Kt;
 use App\KiemTra\Quyen;
 use App\KiemTra\TongKet;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 /** Trang của học viên: lộ trình, làm bài tại lớp, kết quả. */
 class HocVienController extends Controller
@@ -69,7 +70,15 @@ class HocVienController extends Controller
             $may = bin2hex(random_bytes(20));
             cookie()->queue(cookie(self::MAY, $may, 60 * 24 * 365, '/', null, $r->isSecure(), true, false, 'lax'));
         }
+        // Đếm lần nhập sai theo từng học viên: cả lớp dùng chung một mạng nên không đếm theo địa chỉ mạng
+        $khoa = 'kt-phong:' . $this->toi($r)->id;
+        if (RateLimiter::tooManyAttempts($khoa, 10)) {
+            return redirect()->route('kt.trang')->with('kt_loi', 'Nhập sai mã quá nhiều lần. Chờ một phút rồi thử lại.');
+        }
         $kq = Buoi::vao((int) $this->toi($r)->id, preg_replace('/\D/', '', (string) $r->input('ma')), $may);
+        if (!is_int($kq)) {
+            RateLimiter::hit($khoa, 60);
+        }
 
         return is_int($kq) ? redirect()->route('kt.lam', $kq) : redirect()->route('kt.trang')->with('kt_loi', $kq);
     }

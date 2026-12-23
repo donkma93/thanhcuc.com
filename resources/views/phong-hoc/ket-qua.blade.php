@@ -39,7 +39,7 @@
     <section class="card hop">
         <h2>{{ $sai ? 'Câu làm sai (' . count($sai) . ')' : 'Bạn làm đúng tất cả các câu' }}</h2>
         @foreach ($sai as $n => $c)
-            <div class="sai"><div class="de">{{ $n }}. {{ T::de($c['hoi']) }}</div>
+            <div class="sai"><div class="de">{{ $n }}. @isset($c['noi']){{ $c['noi'] }}: @endisset{{ T::de($c['hoi']) }}</div>
                 <div class="s14">Bạn trả lời: <b class="chu-sai">{{ T::traLoi($c, $tl[$n] ?? null) }}</b>. Đáp án: <b class="chu-dung">{{ T::traLoi($c, $c['dap_an']) }}</b></div>
                 @if ($c['giai_thich'])<div class="muted s14">{{ T::de($c['giai_thich']) }}</div>@endif
                 @if (!empty($c['loi_thoai']) || !empty($c['bai_doc']))
@@ -50,7 +50,7 @@
     </section>
     <section class="card hop" style="display:grid;gap:12px">
         <h2>Bài viết</h2>
-        <p class="muted">{{ T::de($de['viet']['de']) }} {{ implode(' · ', $de['viet']['y']) }}</p>
+        @include('phong-hoc.manh.de-viet')
         <p class="serif dong" style="font-size:17px">{{ $l->viet !== '' ? $l->viet : 'Bỏ trống' }}</p>
         @if ($xong && isset($cv['chot'])) @include('phong-hoc.manh.cham-viet', ['c' => $cv['chot'], 'de' => $de]) @endif
         <details><summary class="dam">Bài mẫu</summary><p class="serif dong" style="font-size:17px;margin-top:8px">{{ T::de($de['viet']['bai_mau']) }}</p></details>

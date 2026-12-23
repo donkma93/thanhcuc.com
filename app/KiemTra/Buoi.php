@@ -64,7 +64,7 @@ class Buoi
             return 'Lớp này không có bài kiểm tra đó.';
         }
         if (!De::co($lop->hoc_phan, $bai) || !De::co($lop->hoc_phan, $bai, 'lai')) {
-            return 'Đề ' . $lop->hoc_phan . ' chưa được đưa lên web.';
+            return 'Đề ' . HocPhan::BAI[$bai] . ' ' . $lop->hoc_phan . ' chưa được đưa lên web.';
         }
         if ($loai === 'chinh' && Kt::b('buoi')->where('lop_id', $lop->id)->where('bai', $bai)->where('loai', 'chinh')->exists()) {
             return 'Lớp đã làm bài này. Người vắng hoặc cần thi lại thì mở buổi riêng.';
@@ -246,7 +246,7 @@ class Buoi
             $d = Cham::tinh($de, json_decode($l->tra_loi, true) ?: [], (float) $chot['tong'], (array) ($cu['sua'] ?? []));
             $lyDo = AiViet::lyDo($de, $luot, $d);
             $moi['cham_viet'] = json_encode(['luot' => $luot, 'chot' => $chot + ['nguoi' => 'AI']], JSON_UNESCAPED_UNICODE);
-            $moi['diem'] = Db::json($lyDo ? array_replace($d, ['pt' => null]) : $d);
+            $moi['diem'] = Db::json($lyDo ? Cham::tinh($de, json_decode($l->tra_loi, true) ?: [], null, (array) ($cu['sua'] ?? [])) : $d); // chờ giáo viên: chưa cộng điểm bài viết
             if (!$lyDo) {
                 $moi += ['trang_thai' => 'xong', 'phan_tram' => $d['pt']];
             }
@@ -264,7 +264,7 @@ class Buoi
     {
         $de = De::lay($l->de);
         $cv = $l->cham_viet ? json_decode($l->cham_viet, true) : ['luot' => []];
-        $d = Cham::tinh($de, json_decode($l->tra_loi, true) ?: [], (float) array_sum($diem), $sua);
+        $d = Cham::tinh($de, json_decode($l->tra_loi, true) ?: [], Cham::tongViet($de, $diem), $sua);
         $goc = $cv['chot'] ?? ($cv['luot'][0] ?? []);
         $cv['chot'] = ['diem' => $diem, 'ly_do' => $goc['ly_do'] ?? [], 'loi' => $goc['loi'] ?? [], 'nhan_xet' => $nhanXet, 'nguoi' => $nguoi];
         Kt::b('bai_lam')->where('id', $l->id)->update(['diem' => Db::json($d), 'cham_viet' => json_encode($cv, JSON_UNESCAPED_UNICODE), 'phan_tram' => $d['pt'], 'trang_thai' => 'xong', 'cho_gv' => false, 'ai_luc' => null]);

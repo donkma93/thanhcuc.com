@@ -63,6 +63,15 @@ class PhongHocTest extends TestCase
         $i = 0;
         Http::swap(new \Illuminate\Http\Client\Factory());
         Http::fake(function ($r) use (&$i, $muc) {
+            if (!str_contains($r['messages'][0]['content'], '<kriterien>')) { // thư B1: bộ chấm của phòng thi thử
+                $m = $muc[$i++ % count($muc)];
+                $y = ['quote' => '', 'covered' => ['full' => 'full', 'half' => 'partial', 'none' => 'missing'][$m], 'note' => '', 'suggestion' => ''];
+                $h = ['ok' => true, 'note' => '', 'suggestion' => ''];
+                $k = ['full' => 'A', 'half' => 'B', 'none' => 'D'][$m];
+                $o = ['sentences' => [], 'points' => [$y, $y, $y, $y], 'form' => ['order' => $h, 'linking' => $h, 'expression' => $h, 'address' => $h], 'c1_reason' => 'Vì sao', 'c2_reason' => 'x', 'c2' => $k, 'c3_reason' => 'x', 'c3' => $k, 'bonus_vocab' => false, 'bonus_length' => false, 'comment' => 'Tốt', 'tips' => ''];
+
+                return Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode($o)]]]);
+            }
             $n = substr_count(explode('</kriterien>', explode('<kriterien>', $r['messages'][0]['content'])[1])[0], '. ');
             $m = $muc[$i++ % count($muc)];
             if ($m === 'loi') {
@@ -145,18 +154,118 @@ class PhongHocTest extends TestCase
 
     /* ===== Đề và chấm ===== */
 
-    public function test_tam_de_a11_du_va_dap_an_dung_duoc_diem_toi_da()
+    /** Mọi đề có trong kho: [học phần, bài, loại] */
+    private function moiDe(): array
     {
-        foreach ([1, 2, 3, 4] as $b) {
-            foreach (['chinh', 'lai'] as $loai) {
-                $de = De::lay(De::maDe('A1.1', $b, $loai));
-                $this->assertFileExists(De::thuMuc("am-thanh/{$de['id']}.m4a"));
-                $tl = array_map(fn ($c) => $c['dap_an'], De::cau($de));
-                $d = Cham::tinh($de, $tl, (float) array_sum(array_column($de['viet']['tieu_chi'], 'toi_da')));
-                $this->assertEquals(100.0, $d['pt']);
-                $this->assertEquals($b === 4 ? 50 : 30, $d['max']);
-                $this->assertEquals(0.0, Cham::tinh($de, [], 0.0)['pt']);
+        $o = [];
+        foreach (HocPhan::DS as $hp) {
+            foreach (array_keys(HocPhan::BAI) as $b) {
+                foreach (['chinh', 'lai'] as $loai) {
+                    if (De::co($hp, $b, $loai)) {
+                        $o[] = De::lay(De::maDe($hp, $b, $loai));
+                    }
+                }
             }
+        }
+
+        return $o;
+    }
+
+    public function test_moi_de_du_va_dap_an_dung_duoc_diem_toi_da()
+    {
+        $ds = $this->moiDe();
+        $this->assertCount(46, $ds); // B1.2 chưa có Thi cuối
+        foreach ($ds as $de) {
+            $id = $de['id'];
+            $this->assertFileExists(De::thuMuc("am-thanh/$id.m4a"));
+            $cau = De::cau($de);
+            $this->assertSame(range(1, count($cau)), array_keys($cau), $id); // số câu liền nhau, không trùng
+            if ($de['bai'] < 4) {
+                $this->assertSame(HocPhan::baiHoc($de['hoc_phan'], $de['bai']), 'bài ' . $de['bai_hoc'], $id);
+            }
+            $max = array_map(fn ($t) => (float) $t['toi_da'], $de['viet']['tieu_chi']);
+            $d = Cham::tinh($de, array_map(fn ($c) => $c['dap_an'], $cau), Cham::tongViet($de, $max));
+            $this->assertEquals(100.0, $d['pt'], $id);
+            $this->assertEquals($de['bai'] !== 4 ? 30 : (in_array($de['hoc_phan'], ['A1.2', 'A2.2'], true) ? 45 : 50), $d['max'], $id);
+            $this->assertEquals($d['max'], array_sum(array_column($d['kn'], 1)), $id);
+            $this->assertEquals(0.0, Cham::tinh($de, [], 0.0)['pt'], $id);
+            // Đề gửi cho học viên không được lộ đáp án
+            $gui = json_encode(De::congKhai($de), JSON_UNESCAPED_UNICODE);
+            foreach (['dap_an', 'giai_thich', 'loi_thoai', 'bai_mau', 'nhan', 'khong', 'kien_thuc', 'tieu_chi'] as $k) {
+                $this->assertStringNotContainsString("\"$k\":", $gui, $id);
+            }
+            foreach ($cau as $n => $c) {
+                $this->assertTrue($c['kieu'] !== 'dien' || trim($c['dap_an']) !== '', "$id câu $n");
+                if ($c['kieu'] !== 'dien') { // hiện được cho người đọc, và mọi lựa chọn khác đều là sai
+                    $this->assertNotSame('', \App\KiemTra\Trang::traLoi($c, $c['dap_an']));
+                    $chu = ['abc' => ['a', 'b', 'c'], 'ab' => ['a', 'b'], 'ds' => ['+', '–']][$c['kieu']] ?? array_merge(array_column($c['lua_chon'], 0), ['x']);
+                    $this->assertSame([$c['dap_an']], array_values(array_filter($chu, fn ($x) => Cham::dung($c, $x))), "$id câu $n");
+                }
+            }
+        }
+    }
+
+    public function test_diem_bai_viet_theo_tung_trinh_do()
+    {
+        $b1 = De::lay('b11-1');  // telc A/B/C/D, đổi ra 9 điểm
+        foreach ([[[5, 5, 5], 9], [[5, 3, 3], 6.5], [[3, 3, 3], 5.5], [[3, 1, 1], 3], [[0, 5, 5], 0], [[5, 5, 0], 0], [[5, 0, 5], 6]] as [$d, $kq]) {
+            $this->assertEquals($kq, Cham::tongViet($b1, $d), implode(',', $d));
+        }
+        $this->assertEquals(10, Cham::tongViet(De::lay('b11-4'), [5, 5, 5]));
+        $a2 = De::lay('a22-4');  // chọn 3 trong 4 ý
+        $this->assertEquals(10, Cham::tongViet($a2, [3, 0, 3, 3, 1]));
+        $this->assertEquals(8.5, Cham::tongViet($a2, [3, 1.5, 3, 1.5, 1]));
+        $this->assertSame(1, Cham::yBo($a2, [3, 0, 3, 3, 1]));
+        $this->assertNull(Cham::yBo(De::lay('a12-4'), [3, 0, 3, 1]));
+    }
+
+    /** Làm, nộp, chấm, xem kết quả của mọi đề A1.2 đến B1.2, cả đề thi lại */
+    public function test_moi_de_lam_duoc_tu_dau_den_ket_qua()
+    {
+        foreach (array_slice(HocPhan::DS, 1) as $hp) {
+            $lop = $this->lop($hp);
+            $a = $this->hv($lop, 'Bạn ' . $hp);
+            foreach (array_keys(HocPhan::BAI) as $bai) {
+                if (!De::co($hp, $bai)) {
+                    $this->assertStringContainsString('chưa được đưa lên web', Buoi::mo($lop, $bai, 'chinh', false, [], 'x'));
+                    continue;
+                }
+                foreach (['chinh', 'lai'] as $loai) {
+                    $b = $this->mo($lop, $bai, $loai, [$a['gd']]);
+                    $this->la($a['ma'], $a['pin']);
+                    $l = $this->lam($b, $loai === 'chinh' ? 3 : 99);
+                    $this->assertSame(De::maDe($hp, $bai, $loai), $l->de);
+                    $this->assertSame('xong', $l->trang_thai, $l->de . ' ' . $l->ly_do);
+                    if ($loai === 'lai') {
+                        $this->assertEquals(100, $l->phan_tram, $l->de);
+                    }
+                    Buoi::dong($b, 'x');
+                    $this->get("/phong-hoc/ket-qua/$l->id")->assertOk()->assertDontSee('undefined');
+                    $this->la('Cô Hương', $this->gv['pin']);
+                    $this->get("/phong-hoc/giao-vien/bai/$l->id")->assertOk()->assertSee('Chốt điểm');
+                    $diem = array_map(fn ($t) => (string) $t['toi_da'], De::lay($l->de)['viet']['tieu_chi']);
+                    $this->post("/phong-hoc/giao-vien/bai/$l->id", ['diem' => ['7']])->assertSessionHas('kt_loi');
+                    $this->post("/phong-hoc/giao-vien/bai/$l->id", ['diem' => $diem])->assertSessionMissing('kt_loi');
+                    $this->get("/phong-hoc/giao-vien/lop/$lop->id")->assertOk();
+                    Kt::b('bai_lam')->where('id', $l->id)->update(['nop_luc' => Db::bayGio()->subDays(9)->format('Y-m-d H:i:s')]);
+                }
+            }
+            $this->get("/phong-hoc/giao-vien/lop/$lop->id?muc=len-lop")->assertOk()->assertSee('tối đa ' . HocPhan::noi($hp)[0] . ' điểm');
+        }
+    }
+
+    public function test_thu_b1_hai_luot_lech_hoac_khong_diem_thi_chuyen_giao_vien()
+    {
+        foreach ([['full', 'none'], ['none', 'none']] as $i => $m) {
+            $lop = $this->lop('B1.1');
+            $a = $this->hv($lop, "Thư $i");
+            $b = $this->mo($lop, 1);
+            $this->ai(...$m);
+            $this->la($a['ma'], $a['pin']);
+            $l = $this->lam($b);
+            $this->assertEquals(1, $l->cho_gv);
+            $this->assertStringContainsString($i ? 'Bài viết bị 0 điểm' : 'lệch nhau', $l->ly_do);
+            $this->assertNull(json_decode($l->diem, true)['viet']); // chưa chốt thì chưa cộng điểm thư
         }
     }
 
@@ -270,6 +379,23 @@ class PhongHocTest extends TestCase
         $this->get("/phong-hoc/giao-vien/lop/$l1->id")->assertOk();
         Kt::b('gv_lop')->where('user_id', $k['id'])->update(['den_ngay' => Db::bayGio()->subDay()->format('Y-m-d')]);
         $this->get("/phong-hoc/giao-vien/lop/$l1->id")->assertNotFound();
+    }
+
+    public function test_nhap_ma_phong_dem_theo_tung_nguoi()
+    {
+        $lop = $this->lop('A1.1');
+        $buoi = $this->mo($lop, 1);
+        for ($i = 0; $i < 35; $i++) { // lớp đông, chung một mạng: ai cũng vào được
+            $a = $this->hv($lop, "Bạn $i");
+            $this->la($a['ma'], $a['pin']);
+            $this->post('/phong-hoc/vao-phong', ['ma' => $buoi->ma_phong])->assertSessionMissing('kt_loi');
+        }
+        $a = $this->hv($lop, 'Dò Mã');
+        $this->la($a['ma'], $a['pin']);
+        for ($i = 0; $i < 10; $i++) {
+            $this->post('/phong-hoc/vao-phong', ['ma' => '0000'])->assertSessionHas('kt_loi', 'Mã phòng chưa đúng. Xem lại mã trên bảng.');
+        }
+        $this->post('/phong-hoc/vao-phong', ['ma' => $buoi->ma_phong])->assertSessionHas('kt_loi', 'Nhập sai mã quá nhiều lần. Chờ một phút rồi thử lại.');
     }
 
     public function test_mot_may_het_gio_va_cong_gio()

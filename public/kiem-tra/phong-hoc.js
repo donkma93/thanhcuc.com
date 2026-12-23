@@ -26,6 +26,7 @@
     const tong = (t) => (t === 'W' ? 1 : cau(t).length);
     const lam = (t) => (t === 'W' ? +!!viet.trim() : cau(t).filter((c) => (tl[c.n] || '').trim()).length);
     let o = the[0];
+    TEN.G = dl.de.phan.some((p) => p.van_ban) ? 'Ngữ pháp' : 'Từ vựng'; // B1: Sprachbausteine
 
     /* ----- Lưu ----- */
     const baoLuu = h('span', { role: 'status' }, 'Câu trả lời được lưu ngay.');
@@ -124,30 +125,112 @@
       if (p.kieu === 'ab') return h('div.opts', null, c.chon.map((x, i) => nut(c, 'ab'[i], null, '.wide', [h('b.chu', null, 'ab'[i]), h('span.web', null, chu(x[0], 'b'), chu(x[1]))])));
       return h('div.opts', null, c.chon.map((x, i) => nut(c, 'abc'[i], null, '', [h('b', null, 'abc'[i]), chu(x, 'span', { class: 'serif', style: 'font-weight:500' })])));
     }
+    const cauHoi = (x, tt = {}) => chu(x, 'div', { class: 'serif', style: 'font-size:17px', ...tt });
+    const so = (c) => (soCau[c.n] = h('span.qn' + ((tl[c.n] || '').trim() ? '.done' : ''), null, c.n));
+    const giay = (con) => h('div.pane-text.paper', { style: 'padding:22px 26px' }, con);
+    const cot = (...con) => h('div.pane-q.card', { style: 'position:static;max-height:none' }, con);
+    const oChu = (id, v, nhan) => h('input.input', { id, value: tl[v] || '', maxlength: 120, 'aria-label': nhan, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: (e) => dat(v, e.target.value) });
+    /** Chọn một chữ cái: nút bấm khi trả lời theo quảng cáo hoặc danh sách ngắn, bấm lại để bỏ */
+    function chonChu(p, c) {
+      const nutChu = [...p.lua_chon.map((x) => x[0]), ...(p.x ? ['x'] : [])].map((k) => h('button.opt.o-chu', { type: 'button', 'aria-pressed': tl[c.n] === k ? 'true' : 'false', onclick: () => {
+        const v = tl[c.n] === k ? '' : k;
+        nutChu.forEach((x) => x.setAttribute('aria-pressed', v && x.textContent === v ? 'true' : 'false'));
+        dat(c.n, v);
+        danhDau(p);
+      } }, k));
+      return h('div.opts', { role: 'group', 'aria-label': `Đáp án câu ${c.n}` }, nutChu);
+    }
+    function chonTu(p, c, goi, sau) {
+      const el = h('select.optsel', { 'aria-label': `Đáp án câu ${c.n}`, onchange: () => { el.classList.toggle('done', !!el.value); dat(c.n, el.value); danhDau(p); sau && sau(); } },
+        h('option', { value: '' }, goi), p.lua_chon.map((x) => h('option', { value: x[0] }, `${x[0]}  ${x[1]}`)));
+      el.value = tl[c.n] || '';
+      el.classList.toggle('done', !!el.value);
+      return el;
+    }
+    /** Chữ cái đã dùng thì mờ đi. Vẫn chọn lại được. */
+    const theChu = {};
+    function danhDau(p) {
+      const da = new Set(p.cau.map((c) => tl[c.n]));
+      Object.entries(theChu[p.ma] || {}).forEach(([k, el]) => el.classList.toggle('da-dung', da.has(k)));
+    }
+    function luaChonChu(p, ve) {
+      theChu[p.ma] = {};
+      const o = p.lua_chon.map((x) => (theChu[p.ma][x[0]] = ve(x)));
+      danhDau(p);
+      return o;
+    }
     function hang(p, c) {
-      soCau[c.n] = h('span.qn' + ((tl[c.n] || '').trim() ? '.done' : ''), null, c.n);
-      return h('div.qrow', null, soCau[c.n], h('div', { style: 'display:grid;gap:10px;flex:1;min-width:0' }, chu(c.hoi, 'div', { class: 'serif', style: 'font-size:17px' }), luaChon(p, c)));
+      return h('div.qrow', null, so(c), h('div', { style: 'display:grid;gap:10px;flex:1;min-width:0' }, cauHoi(c.hoi), p.kieu === 'chu' ? chonChu(p, c) : luaChon(p, c)));
     }
     function viDu(p) {
       const v = p.vi_du;
       if (!v) return null;
-      const da = v.mau === '+' ? 'richtig (+)' : v.mau === '–' ? 'falsch (–)' : v.mau + ') ' + [].concat(v.chon['abc'.indexOf(v.mau)])[0];
-      return h('div.vi-du', null, h('b', null, 'Beispiel: '), v.bai_doc ? `„${v.bai_doc}“ ` : '', chu(v.hoi), ' → ', h('b', null, da));
+      const ten = p.kieu === 'chu' ? `${v.mau}) ${(p.lua_chon.find((x) => x[0] === v.mau) || [])[1]}` : p.kieu === 'dien' ? v.mau
+        : v.mau === '+' ? 'richtig (+)' : v.mau === '–' ? 'falsch (–)' : v.mau + ') ' + [].concat(v.chon['abc'.indexOf(v.mau)])[0];
+      return h('div.vi-du', null, h('b', null, 'Beispiel: '), v.bai_doc ? `„${v.bai_doc}“ ` : '', chu(v.hoi), ' → ', h('b', null, ten));
+    }
+    /** Bài điền chỗ trống: chữ đã chọn hiện ngay trong bài */
+    function baiKhuyet(p, dau) {
+      const o = {}, tu = (n) => { const c = p.cau.find((x) => x.n === n), v = tl[n]; return !v ? '' : p.kieu === 'chu' ? (p.lua_chon.find((x) => x[0] === v) || [])[1] : c.chon['abc'.indexOf(v)]; };
+      const dien = (n) => { const t = tu(n); o[n].className = 'gap' + (t ? ' filled' : ''); o[n].lastChild.textContent = t || '\u00a0'; };
+      const van = p.van_ban.split(/(\[\[\d+\]\])/).map((x) => {
+        const m = x.match(/^\[\[(\d+)\]\]$/);
+        if (!m) return chu(x);
+        const n = +m[1];
+        o[n] = h('button.gap', { type: 'button', 'aria-label': `Chỗ trống ${n}`, onclick: () => { const r = soCau[n].closest('.qrow'); r.scrollIntoView({ block: 'center', behavior: 'smooth' }); (r.querySelector('select, .opt') || r).focus({ preventScroll: true }); } }, h('span.gn.num', null, n), h('span'));
+        dien(n);
+        return o[n];
+      });
+      const ds = p.cau.map((c) => {
+        const r = h('div.qrow', { style: 'align-items:center' }, so(c), p.kieu === 'chu' ? chonTu(p, c, 'Chọn từ…', () => dien(c.n)) : luaChon(p, c));
+        r.addEventListener('click', () => dien(c.n));
+        return r;
+      });
+      return [h('div.card.cot-mot', null, dau), h('div.pane-text.paper', { style: 'padding:22px 26px;line-height:2.1' }, van),
+        h('div.pane-q.card', null, p.kieu === 'chu' && h('div.kho-tu', null, luaChonChu(p, (x) => h('span.chip.gray', null, h('b', null, x[0]), ' ' + x[1]))), ds)];
     }
     function khoiPhan(p) {
-      const dau = h('div.phan-dau', null, h('p.serif', { style: 'font-style:italic;font-size:16px' }, p.huong_dan));
-      if (p.kieu === 'dien') {
-        return [chu(p.bai_doc, 'div', { class: 'pane-text paper', style: 'padding:22px 26px' }), h('div.pane-q.card', null, h('div.phan-dau', null, h('h2.h18', null, p.ten_mau)), h('div.form2', null, p.o.map(([ten, v]) => (typeof v === 'number'
-          ? h('div.field', null, h('label.serif', { for: 'o' + v }, `${v}. ${ten}`), h('input.input', { id: 'o' + v, value: tl[v] || '', maxlength: 120, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: (e) => dat(v, e.target.value) }))
+      const dau = h('div.phan-dau', null, h('p.serif', { style: 'font-style:italic;font-size:16px' }, p.huong_dan), p.dan && h('p.serif', { style: 'font-size:17px;font-weight:600;margin-top:6px' }, p.dan));
+      if (p.van_ban) return baiKhuyet(p, dau);
+      if (p.o) { // biểu mẫu
+        return [giay(chu(p.bai_doc)), h('div.pane-q.card', null, h('div.phan-dau', null, h('p.serif', { style: 'font-style:italic;font-size:16px' }, p.huong_dan), h('h2.h18', { style: 'margin-top:6px' }, p.ten_mau)), h('div.form2', null, p.o.map(([ten, v]) => (typeof v === 'number'
+          ? h('div.field', null, h('label.serif', { for: 'o' + v }, `${v}. ${ten}`), oChu('o' + v, v))
           : h('div.field', null, h('span.serif', null, ten), h('b.serif', null, v))))))];
+      }
+      if (p.kieu === 'dien') { // nghe rồi điền vào ghi chú
+        return [h('div.card.cot-mot', null, dau, viDu(p), p.cau.map((c) => h('div.qrow', null, so(c), h('div.ghi-chu.serif', null, h('b', null, c.ghi_chu[0]), c.ghi_chu.slice(1).map((x) => h('span', null, x)),
+          h('label', { for: 'o' + c.n }, c.o + (/\?$/.test(c.o) ? '' : ':')), oChu('o' + c.n, c.n)))))];
+      }
+      if (p.kieu === 'chu' && p.lua_chon[0][2]) { // tìm quảng cáo cho từng tình huống
+        return [h('div.card.cot-mot', null, dau, viDu(p)), h('div.pane-text.luoi-qc', null, luaChonChu(p, (x) => h('article.ad', null, h('span.adkey', null, x[0]), h('div', { style: 'min-width:0' }, chu(x[1], 'h4'), chu(x[2], 'p'))))),
+          h('div.pane-q.card', null, p.cau.map((c) => hang(p, c)))];
+      }
+      if (p.the === 'L' && p.kieu === 'chu') { // tìm tiêu đề cho từng văn bản
+        return [h('div.card.cot-mot', null, dau), h('div.pane-text', { style: 'display:grid;gap:14px' }, p.cau.map((c) => h('article.paper', { style: 'padding:18px 22px' },
+          h('div.cum', { style: 'margin-bottom:8px;font-family:var(--f-ui)' }, so(c), chonTu(p, c, 'Chọn tiêu đề…')), cauHoi(c.hoi)))),
+          h('div.pane-q.card', null, luaChonChu(p, (x) => h('div.qrow', { style: 'padding:10px 14px' }, h('span.adkey', null, x[0]), h('span.serif', null, x[1]))))];
+      }
+      if (p.kieu === 'chu') { // nghe rồi nối người với việc
+        return [h('div.card.cot-mot', null, dau, viDu(p)), h('div.pane-text.card', null, p.cau.map((c) => hang(p, c))),
+          h('div.pane-q.card', null, luaChonChu(p, (x) => h('div.qrow', { style: 'padding:10px 14px' }, h('span.adkey', null, x[0]), h('span.serif', null, x[1]))))];
+      }
+      if (p.bang) {
+        return [h('div.card.cot-mot', null, dau, viDu(p)), giay([h('h3', { style: 'font-family:var(--f-serif);font-size:20px;margin-bottom:8px' }, p.bang.ten), h('dl.tang', null, p.bang.hang.flatMap(([t, x]) => [h('dt', null, t), h('dd', null, x)]))]), cot(p.cau.map((c) => hang(p, c)))];
       }
       const doc = [...new Set(p.cau.map((c) => c.bai_doc).filter(Boolean))];
       if (!doc.length) return [h('div.card.cot-mot', null, dau, viDu(p), p.cau.map((c) => hang(p, c)))];
-      return [h('div.card.cot-mot', null, dau, viDu(p)), ...doc.flatMap((x) => [chu(x, 'div', { class: 'pane-text paper', style: 'padding:22px 26px' }), h('div.pane-q.card', { style: 'position:static' }, p.cau.filter((c) => c.bai_doc === x).map((c) => hang(p, c)))])];
+      return [h('div.card.cot-mot', null, dau, viDu(p)), ...doc.flatMap((x) => {
+        const ds = p.cau.filter((c) => c.bai_doc === x);
+        return [giay([ds[0].noi && h('p.muted.s14', { style: 'font-family:var(--f-ui);font-weight:600;margin-bottom:4px' }, ds[0].noi), chu(x, 'div')]), cot(ds.map((c) => hang(p, c)))];
+      })];
     }
     function phanViet() {
-      const oViet = h('textarea.letter', { id: 'kt-viet', style: 'min-height:300px', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', maxlength: 6000, 'aria-label': 'Bài viết', value: viet, oninput: (e) => { viet = e.target.value; doi(); } });
-      return [h('div.pane-text.paper', { style: 'padding:22px 26px' }, chu(dl.de.viet.de, 'p'), h('ul', { style: 'margin:12px 0 0;padding-left:20px' }, dl.de.viet.y.map((x) => chu(x, 'li')))), h('div.pane-q', { style: 'flex:1 1 560px;max-height:none;overflow:visible' }, oViet)];
+      const v = dl.de.viet;
+      const oViet = h('textarea.letter', { id: 'kt-viet', style: 'min-height:300px', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', maxlength: 6000, 'aria-label': 'Bài viết', value: viet, oninput: (e) => { viet = e.target.value; dem(); doi(); } });
+      const soTu = h('p.muted.s14.num', { style: 'margin-top:6px' }), dem = () => { soTu.textContent = `${(viet.match(/\S+/g) || []).length} từ`; };
+      dem();
+      return [giay([v.vor && chu(v.vor, 'p'), v.brief && chu(v.brief, 'div', { class: 'thu-den' }), chu(v.de, 'p'), h('ul', { style: 'margin:12px 0 0;padding-left:20px' }, v.y.map((x) => chu(x, 'li')))]),
+        h('div.pane-q', { style: 'flex:1 1 560px;max-height:none;overflow:visible;position:static' }, oViet, soTu)];
     }
 
     /* ----- Vẽ ----- */
@@ -160,7 +243,7 @@
     function mo(t) {
       o = t;
       veTab();
-      than.replaceChildren(...(t === 'H' ? [h('div.card.cot-mot', null, mayNghe)] : []), ...(t === 'W' ? phanViet() : phan(t).flatMap(khoiPhan)));
+      than.replaceChildren(...(t === 'H' ? [h('div.card.cot-mot', null, mayNghe)] : []), ...(t === 'W' ? phanViet() : phan(t).map((p) => h('div.khoi', null, khoiPhan(p)))));
       const i = the.indexOf(t);
       duoi.replaceChildren(i ? h('button.btn.ghost', { type: 'button', onclick: () => mo(the[i - 1]) }, icon('back', 18), 'Phần trước') : h('span'), the[i + 1] ? h('button.btn', { type: 'button', onclick: () => mo(the[i + 1]) }, 'Phần sau: ' + TEN[the[i + 1]], icon('arrow', 18)) : h('button.btn.amber', { type: 'button', onclick: hoiNop }, 'Nộp bài'));
       scrollTo(0, 0);

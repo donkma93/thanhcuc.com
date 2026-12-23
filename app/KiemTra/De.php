@@ -40,16 +40,19 @@ class De
         return $de['hoc_phan'] . ', ' . HocPhan::BAI[$de['bai']];
     }
 
-    /** Đề gửi cho học viên lúc làm bài: không đáp án, không lời giải, không lời thoại, không bài mẫu. */
+    /** Phần của đề và của từng câu được gửi cho học viên. Mọi thứ khác (đáp án, lời giải, lời thoại, bài mẫu) ở lại máy chủ. */
+    private const PHAN = ['ma', 'the', 'kieu', 'huong_dan', 'dan', 'vi_du', 'bai_doc', 'ten_mau', 'o', 'lua_chon', 'x', 'van_ban', 'bang'];
+
+    private const CAU = ['n', 'hoi', 'chon', 'bai_doc', 'noi', 'ghi_chu', 'o'];
+
+    private const VIET = ['de', 'y', 'chon3', 'vor', 'brief'];
+
     public static function congKhai(array $de): array
     {
-        $phan = array_map(function ($p) {
-            $p['cau'] = array_map(fn ($c) => array_intersect_key($c, ['n' => 1, 'hoi' => 1, 'chon' => 1, 'bai_doc' => 1]), $p['cau']);
+        $giu = fn (array $x, array $k) => array_intersect_key($x, array_flip($k));
+        $phan = array_map(fn ($p) => $giu($p, self::PHAN) + ['cau' => array_map(fn ($c) => $giu($c, self::CAU), $p['cau'])], $de['phan']);
 
-            return $p;
-        }, $de['phan']);
-
-        return ['id' => $de['id'], 'ten' => self::ten($de), 'phut' => $de['phut'], 'phan' => $phan, 'viet' => ['de' => $de['viet']['de'], 'y' => $de['viet']['y']]];
+        return ['id' => $de['id'], 'ten' => self::ten($de), 'phut' => $de['phut'], 'phan' => $phan, 'viet' => $giu($de['viet'], self::VIET)];
     }
 
     /** Mọi câu trắc nghiệm và biểu mẫu, theo số câu, kèm mã phần */
@@ -58,7 +61,7 @@ class De
         $o = [];
         foreach ($de['phan'] as $p) {
             foreach ($p['cau'] as $c) {
-                $o[$c['n']] = $c + ['phan' => $p['ma'], 'kieu' => $p['kieu']];
+                $o[$c['n']] = $c + ['phan' => $p['ma'], 'kieu' => $p['kieu'], 'lua_chon' => $p['lua_chon'] ?? null];
             }
         }
 

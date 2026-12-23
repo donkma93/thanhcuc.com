@@ -34,7 +34,7 @@ Route::prefix('phong-hoc')->name('kt.')->group(function () use ($giaoVien) {
 
         Route::middleware(KtPhong::class . ':hv')->group(function () {
             Route::get('/trang-cua-toi', [HocVienController::class, 'trang'])->name('trang');
-            Route::post('/vao-phong', [HocVienController::class, 'vaoPhong'])->middleware('throttle:30,1')->name('vao-phong');
+            Route::post('/vao-phong', [HocVienController::class, 'vaoPhong'])->name('vao-phong');
             Route::get('/lam/{id}', [HocVienController::class, 'lam'])->whereNumber('id')->name('lam');
             Route::post('/lam/{id}/bat-dau', [HocVienController::class, 'batDau'])->whereNumber('id')->name('bat-dau');
             Route::post('/lam/{id}/luu', [HocVienController::class, 'luu'])->whereNumber('id')->name('luu');

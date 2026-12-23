@@ -52,6 +52,22 @@ textarea.input { padding: 12px 14px; min-height: 120px; resize: vertical; width:
 #kt-man .web { display: block; }
 #kt-man .web b { display: block; font-family: var(--f-ui); }
 #kt-man .opt.wide b.chu { width: 22px; }
+/* Mỗi phần một khung: cột câu hỏi chỉ bám theo bài đọc của chính nó khi cuộn */
+#kt-man .khoi { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: inherit; align-items: flex-start; }
+@media (min-width: 901px) { #kt-man .pane-q { top: 124px; max-height: calc(100vh - 140px); } }
+#kt-man .o-chu { min-width: 40px; padding: 0; justify-content: center; }
+#kt-man .luoi-qc { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+#kt-man .luoi-qc .ad { display: flex; gap: 10px; align-items: flex-start; overflow-wrap: anywhere; }
+#kt-man .da-dung { opacity: .5; }
+#kt-man .optsel { max-width: 100%; flex: 1 1 auto; min-width: 0; }
+#kt-man .kho-tu { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; }
+#kt-man .kho-tu .da-dung { text-decoration: line-through; }
+#kt-man .ghi-chu { display: grid; gap: 6px; flex: 1 1 auto; min-width: 0; max-width: 460px; font-size: 17px; }
+#kt-man .ghi-chu label { margin-top: 4px; }
+#kt-man .tang { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; margin: 0; }
+#kt-man .tang dt { font-weight: 700; white-space: nowrap; }
+#kt-man .tang dd { margin: 0; }
+#kt-man .thu-den { margin: 12px 0; padding: 14px 18px; background: var(--ground); border-radius: 12px; }
 @media (max-width: 600px) {
   .hop { padding: 16px; }
   .form2 .field { grid-template-columns: 1fr; }

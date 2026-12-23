@@ -49,6 +49,15 @@ class Trang
         if ($c['kieu'] === 'ds') {
             return $v === '+' ? 'richtig (+)' : 'falsch (–)';
         }
+        if ($c['kieu'] === 'chu') {
+            foreach ($c['lua_chon'] as $x) {
+                if ($x[0] === $v) {
+                    return "$v) $x[1]";
+                }
+            }
+
+            return $v === 'x' ? 'x (không có quảng cáo phù hợp)' : $v;
+        }
         $i = strpos('abc', $v);
         if ($c['kieu'] === 'dien' || $i === false || !isset($c['chon'][$i])) {
             return $v;

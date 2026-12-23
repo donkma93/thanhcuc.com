@@ -21,7 +21,7 @@
     <form method="post" action="{{ T::r('bai', $l->id) }}" style="display:grid;gap:20px" data-mot-lan="Đang lưu…">@csrf
         <section class="card hop" style="display:grid;gap:14px">
             <h2>Bài viết</h2>
-            <p class="muted">{{ T::de($de['viet']['de']) }} {{ implode(' · ', $de['viet']['y']) }}</p>
+            @include('phong-hoc.manh.de-viet')
             <p class="serif dong" style="font-size:18px">{{ $l->viet !== '' ? $l->viet : 'Bỏ trống' }}</p>
             @if (count($luot) === 2)
                 <div class="sosanh">@foreach ($luot as $i => $c)<div><b>AI lượt {{ $i + 1 }}: {{ Kt::so($c['tong']) }} / {{ Kt::so($d['viet_max']) }}</b>@include('phong-hoc.manh.cham-viet', ['c' => $c, 'de' => $de])</div>@endforeach</div>
@@ -29,17 +29,18 @@
             @if ($sua)
                 <fieldset style="border:0;padding:0;margin:0;display:grid;gap:10px"><legend class="h18 head" style="font-weight:600;padding:0">Điểm bạn chốt</legend>
                     @foreach ($de['viet']['tieu_chi'] as $i => $t)
-                        <div class="hang" style="align-items:center"><span>{{ $t['ten'] }}</span><span class="level">@foreach ([0, $t['toi_da'] / 2, $t['toi_da']] as $x)<label><input type="radio" name="diem[{{ $i }}]" value="{{ $x }}" required @checked($goc && (float) ($goc['diem'][$i] ?? -1) === (float) $x)><span>{{ Kt::so($x) }}</span></label>@endforeach</span></div>
+                        <div class="hang" style="align-items:center"><span>{{ $t['ten'] }}</span><span class="level">@foreach (Cham::mucViet($de, $t) as $x)<label><input type="radio" name="diem[{{ $i }}]" value="{{ $x }}" required @checked($goc && (float) ($goc['diem'][$i] ?? -1) === (float) $x)><span>{{ Kt::so($x) }}</span></label>@endforeach</span></div>
                     @endforeach</fieldset>
                 <div class="field"><label for="nx">Nhận xét cho học viên</label><textarea class="input" id="nx" name="nhan_xet" maxlength="1000" style="min-height:84px">{{ $goc['nhan_xet'] ?? '' }}</textarea></div>
             @elseif ($goc) @include('phong-hoc.manh.cham-viet', ['c' => $goc, 'de' => $de]) @endif
         </section>
-        <section class="card hop"><h2>Biểu mẫu</h2><p class="muted" style="margin-top:4px">Máy đã nhận các cách viết thông thường. Cách viết khác mà vẫn đúng thì đổi thành Đúng.</p>
+        @if ($dien)<section class="card hop"><h2>Các câu phải viết</h2><p class="muted" style="margin-top:4px">Máy đã nhận các cách viết thông thường. Cách viết khác mà vẫn đúng thì đổi thành Đúng.</p>
             <div class="tl"><table class="tbl"><thead><tr><th>Câu</th><th>Học viên viết</th><th>Đáp án</th><th>Điểm</th></tr></thead><tbody>
             @foreach ($dien as $n => $c)<tr><td>{{ $n }}. {{ $c['hoi'] }}</td><td><b class="{{ $d['cau'][$n] ? 'chu-dung' : 'chu-sai' }}">{{ $tl[$n] ?? 'bỏ trống' }}</b></td><td>{{ $c['dap_an'] }}@if ($c['giai_thich'])<br><span class="muted s13">{{ $c['giai_thich'] }}</span>@endif</td>
                 <td>@if ($sua)<select class="optsel" name="o[{{ $n }}]" aria-label="Điểm câu {{ $n }}"><option value="1" @selected($d['cau'][$n])>Đúng</option><option value="0" @selected(!$d['cau'][$n])>Sai</option></select>@else {{ $d['cau'][$n] ? 'Đúng' : 'Sai' }} @endif</td></tr>@endforeach
             </tbody></table></div>
-            @if ($sua)<div style="margin-top:16px"><button class="btn">Chốt điểm</button></div>@endif</section>
+            </section>@endif
+        @if ($sua)<div><button class="btn">Chốt điểm</button></div>@endif
     </form>
     <section class="card hop"><h2>Các câu chọn đáp án</h2><div class="tl"><table class="tbl"><thead><tr><th>Câu</th><th>Học viên chọn</th><th>Đáp án</th><th>Kiến thức</th></tr></thead><tbody>
         @foreach ($khac as $n => $c)<tr><td class="serif">{{ $n }}. {{ T::de($c['hoi']) }}</td><td><b class="{{ $d['cau'][$n] ? 'chu-dung' : 'chu-sai' }}">{{ T::traLoi($c, $tl[$n] ?? null) }}</b></td><td>{{ T::traLoi($c, $c['dap_an']) }}</td><td class="muted s14">{{ $c['kien_thuc'] }}, bài {{ $c['bai'] }}</td></tr>@endforeach

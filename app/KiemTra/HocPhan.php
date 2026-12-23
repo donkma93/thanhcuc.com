@@ -14,6 +14,13 @@ class HocPhan
 
     public const CUOI = 4;
 
+    /** Phần Nói của Thi cuối: [điểm tối đa, cách chia] theo telc của từng trình độ */
+    private const NOI = [
+        'A1' => [15, 'Teil 1: 3 điểm, Teil 2: 6 điểm, Teil 3: 6 điểm.'],
+        'A2' => [15, 'Teil 1: 3 điểm, Teil 2: 6 điểm, Teil 3: 6 điểm.'],
+        'B1' => [75, 'Teil 1: 15 điểm, Teil 2: 30 điểm, Teil 3: 30 điểm.'],
+    ];
+
     public static function tatCa(): array
     {
         return array_merge(self::DS, array_keys(self::ON));
@@ -34,6 +41,12 @@ class HocPhan
         $i = array_search($hp, self::DS, true);
 
         return $i === false ? null : (self::DS[$i + 1] ?? null);
+    }
+
+    /** @return array{0: int, 1: string} */
+    public static function noi(string $hp): array
+    {
+        return self::NOI[self::capLon($hp)];
     }
 
     /** "A1", "B2"…: chữ lớn ở đầu trang */

@@ -177,10 +177,10 @@ class GiaoVienController extends Controller
         abort(400);
     }
 
-    /** Điểm Nói: noi[ghi danh][lần] trên 15 */
+    /** Điểm Nói: noi[ghi danh][lần] */
     private function luuNoi(Request $r, object $lop)
     {
-        $max = config('kiem_tra.noi_toi_da');
+        $max = HocPhan::noi($lop->hoc_phan)[0];
         $n = 0;
         $hv = HocVien::cuaLop($lop->id)->keyBy('id');
         foreach (is_array($r->input('noi')) ? $r->input('noi') : [] as $gid => $lan) {
@@ -322,7 +322,7 @@ class GiaoVienController extends Controller
         $v = is_array($r->input('diem')) ? $r->input('diem') : [];
         foreach ($de['viet']['tieu_chi'] as $i => $t) {
             $x = $v[$i] ?? null;
-            if (!is_string($x) || !is_numeric($x) || !in_array((float) $x, [0.0, $t['toi_da'] / 2, (float) $t['toi_da']], true)) {
+            if (!is_string($x) || !is_numeric($x) || !in_array((float) $x, Cham::mucViet($de, $t), true)) {
                 return $loi('Chọn điểm cho đủ các tiêu chí của bài viết.');
             }
             $diem[] = (float) $x;
