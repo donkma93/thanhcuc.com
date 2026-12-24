@@ -132,6 +132,35 @@ class Buoi
         return $o;
     }
 
+    /** Đề cho một người: đề của buổi, hoặc đề kế tiếp nếu người đó đã gặp (kể cả ở lượt học trước). Gặp hết thì làm đề thi lại. */
+    public static function chonDe(int $userId, string $hp, int $bai, string $loai): string
+    {
+        foreach ($loai === 'lai' ? ['lai', 'du'] : ['chinh', 'lai', 'du'] as $k) {
+            $id = De::maDe($hp, $bai, $k);
+            if (De::co($hp, $bai, $k) && !self::daGap($userId, $id)) {
+                return $id;
+            }
+        }
+
+        return De::maDe($hp, $bai, 'lai');
+    }
+
+    /** Đã làm đề này tại lớp, hoặc đã gặp đề gốc của nó ở khu ôn telc tại nhà */
+    private static function daGap(int $userId, string $id): bool
+    {
+        if (Kt::b('bai_lam')->where('user_id', $userId)->where('de', $id)->where('trang_thai', '!=', 'cho')->exists()) {
+            return true;
+        }
+        $goc = De::lay($id)['goc'] ?? null;
+        foreach ($goc ? ['attempts', 'practice', 'diagnostic'] : [] as $bang) {
+            if (Db::b($bang)->where('user_id', $userId)->where('exam_id', $goc)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Vào phòng bằng mã. Trả về id bài làm hoặc chuỗi báo lỗi. */
     public static function vao(int $userId, string $ma, string $may)
     {
@@ -142,10 +171,7 @@ class Buoi
             $l = $x['l'];
             if (!$l) {
                 $truoc = count(self::daLam($x['g']->id)[$x['b']->bai] ?? []);
-                $chinh = De::maDe($x['g']->hoc_phan, $x['b']->bai);
-                // Đã gặp đề chính (kể cả ở lượt học trước) thì làm đề thi lại
-                $gap = $x['b']->loai === 'lai' || Kt::b('bai_lam')->where('user_id', $userId)->where('de', $chinh)->where('trang_thai', '!=', 'cho')->exists();
-                Kt::b('bai_lam')->insertOrIgnore(['buoi_id' => $x['b']->id, 'user_id' => $userId, 'ghi_danh_id' => $x['g']->id, 'de' => $gap ? De::maDe($x['g']->hoc_phan, $x['b']->bai, 'lai') : $chinh,
+                Kt::b('bai_lam')->insertOrIgnore(['buoi_id' => $x['b']->id, 'user_id' => $userId, 'ghi_danh_id' => $x['g']->id, 'de' => self::chonDe($userId, $x['g']->hoc_phan, (int) $x['b']->bai, $x['b']->loai),
                     'bai' => $x['b']->bai, 'thi_lai' => $truoc > 0, 'may' => $may, 'tra_loi' => '{}', 'viet' => '']);
                 $l = Kt::b('bai_lam')->where('buoi_id', $x['b']->id)->where('user_id', $userId)->first();
             }

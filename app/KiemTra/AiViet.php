@@ -21,7 +21,7 @@ class AiViet
     /** Lệch từ chừng này điểm giữa hai lượt thì chuyển giáo viên */
     public static function nguongLech(float $max): float
     {
-        return $max <= 5 ? 1.0 : 2.0;
+        return $max <= 5 ? 1.0 : ($max <= 10 ? 2.0 : $max * 0.2);
     }
 
     private static function khuon(): array

@@ -32,8 +32,8 @@
     @unless ($xong || $l->cho_gv)<span hidden data-kt-cham="{{ route('kt.cham', $l->id, false) }}" data-lai="1"></span>@endunless
     @if ($on)
         <section class="card hop"><h2>Cần ôn</h2>
-            <div class="cum" style="margin-top:12px">@foreach ($on as $k => $b){{ T::chip("$k, bài $b", 'amber') }}@endforeach</div>
-            <p class="muted s14" style="margin-top:12px">Số bài là bài trong sách Menschen. Ôn đúng các bài này trước.</p>
+            <div class="cum" style="margin-top:12px">@foreach ($on as $k => $b){{ T::chip($b ? "$k, bài $b" : $k, 'amber') }}@endforeach</div>
+            @if (array_filter($on))<p class="muted s14" style="margin-top:12px">Số bài là bài trong sách Menschen. Ôn đúng các bài này trước.</p>@endif
         </section>
     @endif
     <section class="card hop">

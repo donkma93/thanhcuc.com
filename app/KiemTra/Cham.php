@@ -80,7 +80,7 @@ class Cham
             $cau[$n] = $d;
             $k = self::kyNang($c['phan']);
             $phan[$c['phan']] = [($phan[$c['phan']][0] ?? 0) + $d, ($phan[$c['phan']][1] ?? 0) + 1];
-            $kn[$k] = [($kn[$k][0] ?? 0) + $d, ($kn[$k][1] ?? 0) + 1];
+            $kn[$k] = [($kn[$k][0] ?? 0) + $d * $c['diem'], ($kn[$k][1] ?? 0) + $c['diem']]; // Thi cuối B1.2 tính điểm từng câu theo telc
         }
         $max = $de['viet']['diem'];
         $kn['viet'] = [($kn['viet'][0] ?? 0) + (float) $viet, ($kn['viet'][1] ?? 0) + $max];

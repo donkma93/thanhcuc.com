@@ -406,9 +406,9 @@ class QuanLyController extends Controller
             $n = 0;
             $thieu = 0;
             foreach (array_keys(HocPhan::BAI) as $b) {
-                foreach (['chinh', 'lai'] as $l) {
+                foreach (array_keys(De::DUOI) as $l) {
                     if (De::co($hp, $b, $l)) {
-                        $n++;
+                        $n += $l === 'du' ? 0 : 1; // đề dự phòng không tính vào 8 đề của học phần
                         $thieu += is_file(De::thuMuc('am-thanh/' . De::maDe($hp, $b, $l) . '.m4a')) ? 0 : 1;
                     }
                 }

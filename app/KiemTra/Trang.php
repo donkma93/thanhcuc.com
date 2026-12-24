@@ -52,7 +52,7 @@ class Trang
         if ($c['kieu'] === 'chu') {
             foreach ($c['lua_chon'] as $x) {
                 if ($x[0] === $v) {
-                    return "$v) $x[1]";
+                    return "$v) " . ($x[1] !== '' ? $x[1] : mb_strimwidth($x[2] ?? '', 0, 60, '…'));
                 }
             }
 

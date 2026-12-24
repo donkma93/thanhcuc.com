@@ -12,7 +12,7 @@
 <div class="wrap trang">
     <div><a class="btn ghost sm" href="{{ T::r('lop', ['id' => $lop->id, 'buoi' => $l->buoi_id]) }}">{{ H::icon('back', 16) }} {{ $lop->ten }}</a>
         <h1 style="margin-top:14px">{{ $ten }}, {{ HocPhan::BAI[$l->bai] }}</h1>
-        <p class="muted" style="margin-top:4px">{{ $de['hoc_phan'] }}{{ $de['loai'] === 'lai' ? ', đề thi lại' : '' }}. Nộp {{ substr((string) $l->nop_luc, 11, 5) }} ngày {{ Kt::ngay($l->nop_luc) }}, rời trang {{ $l->roi_man }} lần.</p></div>
+        <p class="muted" style="margin-top:4px">{{ $de['hoc_phan'] }}{{ De::tenLoai($de) ? ', ' . De::tenLoai($de) : '' }}. Nộp {{ substr((string) $l->nop_luc, 11, 5) }} ngày {{ Kt::ngay($l->nop_luc) }}, rời trang {{ $l->roi_man }} lần.</p></div>
     @include('phong-hoc.manh.bao')
     @if ($l->cho_gv)<p class="alert goi-y"><b>Vì sao cần xem:</b> {{ implode('. ', json_decode((string) $l->ly_do, true) ?: []) }}.</p>@endif
     <section class="card hop"><div class="hang"><h2>Điểm</h2><b class="num">{{ $l->phan_tram === null ? 'Chưa chốt bài viết' : Kt::so($d['tong']) . ' / ' . $d['max'] . ' (' . Kt::so($l->phan_tram) . '%)' }}</b></div>
@@ -43,7 +43,7 @@
         @if ($sua)<div><button class="btn">Chốt điểm</button></div>@endif
     </form>
     <section class="card hop"><h2>Các câu chọn đáp án</h2><div class="tl"><table class="tbl"><thead><tr><th>Câu</th><th>Học viên chọn</th><th>Đáp án</th><th>Kiến thức</th></tr></thead><tbody>
-        @foreach ($khac as $n => $c)<tr><td class="serif">{{ $n }}. {{ T::de($c['hoi']) }}</td><td><b class="{{ $d['cau'][$n] ? 'chu-dung' : 'chu-sai' }}">{{ T::traLoi($c, $tl[$n] ?? null) }}</b></td><td>{{ T::traLoi($c, $c['dap_an']) }}</td><td class="muted s14">{{ $c['kien_thuc'] }}, bài {{ $c['bai'] }}</td></tr>@endforeach
+        @foreach ($khac as $n => $c)<tr><td class="serif">{{ $n }}. {{ T::de($c['hoi']) }}</td><td><b class="{{ $d['cau'][$n] ? 'chu-dung' : 'chu-sai' }}">{{ T::traLoi($c, $tl[$n] ?? null) }}</b></td><td>{{ T::traLoi($c, $c['dap_an']) }}</td><td class="muted s14">{{ $c['kien_thuc'] }}{{ $c['bai'] ? ', bài ' . $c['bai'] : '' }}</td></tr>@endforeach
     </tbody></table></div></section>
 </div>
 @endsection

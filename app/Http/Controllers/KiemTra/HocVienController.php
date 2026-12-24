@@ -96,7 +96,7 @@ class HocVienController extends Controller
         $de = De::lay($l->de);
         $b = Kt::b('buoi')->where('id', $l->buoi_id)->first();
         // Người phải làm đề khác với cả lớp thì tự nghe bằng tai nghe
-        $chung = $b->nghe_chung && ($b->loai === 'lai' || !str_ends_with($l->de, '-lai'));
+        $chung = $b->nghe_chung && $l->de === De::maDe($de['hoc_phan'], (int) $b->bai, $b->loai);
 
         return view('phong-hoc.lam', ['l' => $l, 'de' => $de, 'chung' => $chung, 'dl' => $l->trang_thai !== 'lam' ? null : [
             'id' => $l->id, 'de' => De::congKhai($de), 'tl' => (object) (json_decode($l->tra_loi, true) ?: []), 'viet' => $l->viet, 'con' => Buoi::conGiay($l), 'nghe' => (int) $l->nghe_giay, 'roi' => (int) $l->roi_man,

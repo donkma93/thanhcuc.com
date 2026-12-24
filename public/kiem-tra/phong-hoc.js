@@ -20,7 +20,7 @@
     const tl = tam ? { ...dl.tl, ...tam.tl } : { ...dl.tl };
     let viet = tam && tam.viet != null ? tam.viet : dl.viet, roi = Math.max(dl.roi, tam ? tam.roi || 0 : 0), nghe = dl.nghe;
     let het = Date.now() + dl.con * 1000, dangNop = false, mat = false, canGui = !!tam, hen = null, am = null;
-    const the = ['H', 'L', 'S', 'G', 'W'].filter((t) => t === 'W' || dl.de.phan.some((p) => p.the === t));
+    const the = (dl.de.thu_tu || ['H', 'L', 'S', 'G', 'W']).filter((t) => t === 'W' || dl.de.phan.some((p) => p.the === t));
     const phan = (t) => dl.de.phan.filter((p) => p.the === t);
     const cau = (t) => phan(t).flatMap((p) => p.cau);
     const tong = (t) => (t === 'W' ? 1 : cau(t).length);
@@ -202,7 +202,7 @@
           h('label', { for: 'o' + c.n }, c.o + (/\?$/.test(c.o) ? '' : ':')), oChu('o' + c.n, c.n)))))];
       }
       if (p.kieu === 'chu' && p.lua_chon[0][2]) { // tìm quảng cáo cho từng tình huống
-        return [h('div.card.cot-mot', null, dau, viDu(p)), h('div.pane-text.luoi-qc', null, luaChonChu(p, (x) => h('article.ad', null, h('span.adkey', null, x[0]), h('div', { style: 'min-width:0' }, chu(x[1], 'h4'), chu(x[2], 'p'))))),
+        return [h('div.card.cot-mot', null, dau, viDu(p)), h('div.pane-text.luoi-qc', null, luaChonChu(p, (x) => h('article.ad', null, h('span.adkey', null, x[0]), h('div', { style: 'min-width:0' }, x[1] && chu(x[1], 'h4'), chu(x[2], 'p'))))),
           h('div.pane-q.card', null, p.cau.map((c) => hang(p, c)))];
       }
       if (p.the === 'L' && p.kieu === 'chu') { // tìm tiêu đề cho từng văn bản

@@ -103,7 +103,7 @@ class ThongKe
             $de = De::lay($id);
             foreach ($cs as $n => [$d, $m]) {
                 if ($de && $m >= 10 && $d / $m <= 0.4) {
-                    $o[] = ['de' => De::ten($de) . ($de['loai'] === 'lai' ? ' (đề thi lại)' : ''), 'cau' => $n, 'hoi' => De::cau($de)[$n]['hoi'], 'pt' => (int) round($d / $m * 100), 'n' => $m];
+                    $o[] = ['de' => De::ten($de) . (De::tenLoai($de) ? ' (' . De::tenLoai($de) . ')' : ''), 'cau' => $n, 'hoi' => De::cau($de)[$n]['hoi'], 'pt' => (int) round($d / $m * 100), 'n' => $m];
                 }
             }
         }

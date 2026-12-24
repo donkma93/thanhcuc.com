@@ -160,7 +160,7 @@ class PhongHocTest extends TestCase
         $o = [];
         foreach (HocPhan::DS as $hp) {
             foreach (array_keys(HocPhan::BAI) as $b) {
-                foreach (['chinh', 'lai'] as $loai) {
+                foreach (array_keys(De::DUOI) as $loai) {
                     if (De::co($hp, $b, $loai)) {
                         $o[] = De::lay(De::maDe($hp, $b, $loai));
                     }
@@ -174,7 +174,7 @@ class PhongHocTest extends TestCase
     public function test_moi_de_du_va_dap_an_dung_duoc_diem_toi_da()
     {
         $ds = $this->moiDe();
-        $this->assertCount(46, $ds); // B1.2 chưa có Thi cuối
+        $this->assertCount(49, $ds); // 48 đề và một đề dự phòng của Thi cuối B1.2
         foreach ($ds as $de) {
             $id = $de['id'];
             $this->assertFileExists(De::thuMuc("am-thanh/$id.m4a"));
@@ -186,12 +186,12 @@ class PhongHocTest extends TestCase
             $max = array_map(fn ($t) => (float) $t['toi_da'], $de['viet']['tieu_chi']);
             $d = Cham::tinh($de, array_map(fn ($c) => $c['dap_an'], $cau), Cham::tongViet($de, $max));
             $this->assertEquals(100.0, $d['pt'], $id);
-            $this->assertEquals($de['bai'] !== 4 ? 30 : (in_array($de['hoc_phan'], ['A1.2', 'A2.2'], true) ? 45 : 50), $d['max'], $id);
+            $this->assertEquals($de['bai'] !== 4 ? 30 : ($de['hoc_phan'] === 'B1.2' ? 225 : (in_array($de['hoc_phan'], ['A1.2', 'A2.2'], true) ? 45 : 50)), $d['max'], $id);
             $this->assertEquals($d['max'], array_sum(array_column($d['kn'], 1)), $id);
             $this->assertEquals(0.0, Cham::tinh($de, [], 0.0)['pt'], $id);
             // Đề gửi cho học viên không được lộ đáp án
             $gui = json_encode(De::congKhai($de), JSON_UNESCAPED_UNICODE);
-            foreach (['dap_an', 'giai_thich', 'loi_thoai', 'bai_mau', 'nhan', 'khong', 'kien_thuc', 'tieu_chi'] as $k) {
+            foreach (['dap_an', 'giai_thich', 'loi_thoai', 'bai_mau', 'nhan', 'khong', 'kien_thuc', 'tieu_chi', 'goc', 'diem_cau'] as $k) {
                 $this->assertStringNotContainsString("\"$k\":", $gui, $id);
             }
             foreach ($cau as $n => $c) {
@@ -217,6 +217,61 @@ class PhongHocTest extends TestCase
         $this->assertEquals(8.5, Cham::tongViet($a2, [3, 1.5, 3, 1.5, 1]));
         $this->assertSame(1, Cham::yBo($a2, [3, 0, 3, 3, 1]));
         $this->assertNull(Cham::yBo(De::lay('a12-4'), [3, 0, 3, 1]));
+    }
+
+    /** Thi cuối B1.2 là đề telc: Đọc 75, Ngữ pháp 30, Nghe 75, Viết 45 */
+    public function test_thi_cuoi_b12_tinh_diem_nhu_telc()
+    {
+        foreach (['chinh', 'lai', 'du'] as $loai) {
+            $de = De::lay(De::maDe('B1.2', 4, $loai));
+            $cau = De::cau($de);
+            $dung = array_map(fn ($c) => $c['dap_an'], $cau);
+            $d = Cham::tinh($de, $dung, Cham::tongViet($de, [5, 3, 3]));
+            $this->assertEquals(['nghe' => [75, 75], 'doc' => [75, 75], 'viet' => [33, 45], 'tu_vung' => [30, 30]], $d['kn']);
+            $this->assertEquals(213, $d['tong']);
+            foreach ([1 => 5, 6 => 5, 11 => 2.5, 21 => 1.5, 31 => 1.5, 41 => 5, 46 => 2.5, 56 => 5] as $n => $diem) { // sai một câu mất đúng điểm của câu đó
+                $this->assertEquals(213 - $diem, Cham::tinh($de, [$n => 'z'] + $dung, 33.0)['tong'], "câu $n");
+            }
+        }
+        $this->assertSame(['L', 'G', 'H', 'W'], De::congKhai($de)['thu_tu']);
+        $this->assertEquals(9, \App\KiemTra\AiViet::nguongLech(45)); // lệch một bậc (6 điểm) thì chưa cần giáo viên
+        $this->assertEquals(2, \App\KiemTra\AiViet::nguongLech(10));
+    }
+
+    public function test_thi_cuoi_b12_tranh_de_da_gap_o_nha()
+    {
+        $lop = $this->lop('B1.2');
+        [$moi, $luyen, $thi, $ca] = array_map(fn ($t) => $this->hv($lop, $t), ['Chưa Gặp', 'Luyện Lẻ', 'Thi Thử', 'Gặp Cả Hai']);
+        $goc = fn ($loai) => De::lay(De::maDe('B1.2', 4, $loai))['goc'];
+        $luyenLe = fn ($u, $de) => Db::b('practice')->insert(['user_id' => $u, 'exam_id' => $de, 'part_id' => 'L1', 'answers' => '{}', 'correct' => 1, 'total' => 5, 'created_at' => Db::luc()]);
+        $thiThu = fn ($u, $de) => Db::b('attempts')->insert(['user_id' => $u, 'exam_id' => $de, 'status' => 'doing', 'started_at' => Db::luc(), 'answers' => '{}', 'writing' => '', 'block_times' => '{}']);
+        $luyenLe($luyen['id'], $goc('chinh'));
+        $thiThu($thi['id'], $goc('lai'));
+        $luyenLe($ca['id'], $goc('chinh'));
+        $thiThu($ca['id'], $goc('lai'));
+        $de = fn ($h, $loai) => Buoi::chonDe($h['id'], 'B1.2', 4, $loai);
+        $this->assertSame(['b12-4', 'b12-4-lai', 'b12-4', 'b12-4-du'], [$de($moi, 'chinh'), $de($luyen, 'chinh'), $de($thi, 'chinh'), $de($ca, 'chinh')]);
+        $this->assertSame(['b12-4-lai', 'b12-4-lai', 'b12-4-du', 'b12-4-du'], [$de($moi, 'lai'), $de($luyen, 'lai'), $de($thi, 'lai'), $de($ca, 'lai')]);
+        $this->assertSame('b12-1', Buoi::chonDe($ca['id'], 'B1.2', 1, 'chinh')); // các bài khác không đổi
+        // Làm thật: cả lớp nghe chung, người dùng đề khác thì tự nghe, và lần thi lại không gặp lại đề cũ
+        $this->assertNull(Buoi::mo($lop, 4, 'chinh', true, [], 'x'));
+        $b = Kt::b('buoi')->where('lop_id', $lop->id)->first();
+        foreach ([[$moi, 'b12-4', true], [$luyen, 'b12-4-lai', false], [$ca, 'b12-4-du', false]] as [$h, $ma, $chung]) {
+            $this->la($h['ma'], $h['pin']);
+            $l = $this->lam($b, 20, '');
+            $this->assertSame($ma, $l->de);
+            Kt::b('bai_lam')->where('id', $l->id)->update(['trang_thai' => 'lam', 'het_gio' => Db::bayGio()->addHour()->format('Y-m-d H:i:s')]);
+            $this->get(route('kt.lam', $l->id))->assertOk()->assertSee('"chung":' . ($chung ? 'true' : 'false'), false);
+            Buoi::nop($l->id);
+        }
+        $this->la('Cô Hương', $this->gv['pin']);
+        $this->get("/phong-hoc/giao-vien/lop/$lop->id")->assertOk()->assertSee('khoảng 90 phút sau khi bắt đầu');
+        $this->get("/phong-hoc/giao-vien/bai/$l->id")->assertOk()->assertSee('đề dự phòng')->assertDontSee(', bài <', false);
+        Buoi::dong($b, 'x');
+        $this->assertSame('b12-4-du', $de($luyen, 'lai'));
+        $this->la($luyen['ma'], $luyen['pin']);
+        $id = Kt::b('bai_lam')->where('user_id', $luyen['id'])->value('id');
+        $this->get("/phong-hoc/ket-qua/$id")->assertOk()->assertDontSee('trong sách Menschen')->assertSee('Nghe 3');
     }
 
     public function test_cham_bi_cat_giua_chung_thi_cham_tiep_luot_hai()
@@ -246,10 +301,6 @@ class PhongHocTest extends TestCase
             $lop = $this->lop($hp);
             $a = $this->hv($lop, 'Bạn ' . $hp);
             foreach (array_keys(HocPhan::BAI) as $bai) {
-                if (!De::co($hp, $bai)) {
-                    $this->assertStringContainsString('chưa được đưa lên web', Buoi::mo($lop, $bai, 'chinh', false, [], 'x'));
-                    continue;
-                }
                 foreach (['chinh', 'lai'] as $loai) {
                     $b = $this->mo($lop, $bai, $loai, [$a['gd']]);
                     $this->la($a['ma'], $a['pin']);

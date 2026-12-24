@@ -9,7 +9,7 @@
             <p style="color:#A8CDD1">{{ HocPhan::BAI[$mo->bai] }}{{ $mo->loai === 'lai' ? ' (thi lại, làm bù)' : '' }}, {{ $lop->ten }}. Hoặc mở {{ request()->getHost() }}/phong-hoc. Chiếu màn hình này hoặc viết mã lên bảng.</p></div>
     </section>
     @if ($mo->nghe_chung)
-        <section class="card hop"><h2>Phần Nghe cho cả lớp</h2><p class="muted" style="margin:4px 0 12px">Chờ cả lớp vào bài rồi phát một lần. Đã có đủ khoảng nghỉ và phần đọc lặp lại.</p>
+        <section class="card hop"><h2>Phần Nghe cho cả lớp</h2><p class="muted" style="margin:4px 0 12px">{{ (int) $mo->bai === HocPhan::CUOI && $lop->hoc_phan === 'B1.2' ? 'Phát một lần, khoảng 90 phút sau khi bắt đầu, khi cả lớp đã xong Đọc và Ngữ pháp.' : 'Chờ cả lớp vào bài rồi phát một lần.' }} Đã có đủ khoảng nghỉ và phần đọc lặp lại.</p>
             <audio controls preload="metadata" src="{{ T::r('am-thanh', $mo->id) }}" style="width:100%"></audio></section>
     @endif
     <section class="card hop">
@@ -70,7 +70,7 @@
             @foreach ($kq['vang'] as $g)<tr><td><b>{{ $g->name }}</b></td><td colspan="5" class="muted">Không làm bài</td><td>{{ T::chip('Làm bù bằng đề khác', 'gray') }}</td></tr>@endforeach
             </tbody></table></div></section>
         <section class="card hop"><h2>Cả lớp còn yếu</h2>
-            <div style="margin-top:10px">@forelse ($kq['yeu'] as [$t, $p, $b])<div style="padding:8px 0"><div class="hang s14"><span>{{ $t }}, bài {{ $b }}</span><b class="num">{{ $p }}% đúng</b></div><div class="thanh" style="margin-top:6px"><i style="width:{{ $p }}%"></i></div></div>@empty<p class="muted">Không có phần nào dưới 60% (tính từ 3 người làm trở lên).</p>@endforelse</div>
+            <div style="margin-top:10px">@forelse ($kq['yeu'] as [$t, $p, $b])<div style="padding:8px 0"><div class="hang s14"><span>{{ $t }}{{ $b ? ', bài ' . $b : '' }}</span><b class="num">{{ $p }}% đúng</b></div><div class="thanh" style="margin-top:6px"><i style="width:{{ $p }}%"></i></div></div>@empty<p class="muted">Không có phần nào dưới 60% (tính từ 3 người làm trở lên).</p>@endforelse</div>
             @if ($kq['yeu'])<p class="muted s14" style="margin-top:10px">Nên ôn 10 phút đầu buổi sau.</p>@endif</section>
     </div>
 @endif
