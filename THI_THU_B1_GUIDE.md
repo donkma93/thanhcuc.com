@@ -70,6 +70,7 @@ Xoá phần đã thêm ở ba file cũ, xoá các file của mô-đun, xoá các
 - **Ẩn/mở:** mặc định ẩn, chỉ giáo viên và học viên của lớp đánh dấu "chạy thử" vào được. Mở ở **Cài đặt khu học**. Giới hạn khu ôn B1/B2 theo lớp là công tắc riêng, mặc định tắt.
 - **Kiểm thử:** `vendor/bin/phpunit --filter PhongHoc` (chạy trên CSDL trong bộ nhớ, không đụng dữ liệu thật).
 - **Chấm Viết:** A1/A2 theo từng ý của đề; thư B1 theo ba tiêu chí telc (`thang: telc`, dùng bộ chấm của phòng thi thử) rồi đổi ra 9 hoặc 10 điểm; đề có `chon3` thì tính ba ý tốt nhất trong bốn.
+- **Bản sao lưu trước lần siết bảo mật (24/12/2026):** `~/ph8/cu`. Quay lại: `bash ~/ph8/d.sh`. Lần này thêm: luôn dùng https, header bảo vệ (`BaoMat`), đổi mật khẩu quản trị thì các máy khác phải đăng nhập lại, `.env` chỉ chủ tài khoản đọc được.
 - **Bản sao lưu trước lần thêm Thi cuối B1.2:** `~/sao-luu-phong-hoc-3`. Quay lại: `bash ~/ph5/d.sh`.
 - **Bản sao lưu trước lần thêm A1.2–B1:** `~/sao-luu-phong-hoc-2`. Quay lại: `bash ~/ph2/d.sh`.
 - **Bản sao lưu trước lần cài đầu:** `~/sao-luu-phong-hoc` trên hosting. Quay lại bản cũ: `bash ~/ph/d.sh`.
