@@ -73,4 +73,14 @@ class FormCongKhaiTest extends TestCase
         Teacher::create(['name' => 'Cô Hương', 'slug' => 'co-huong', 'specialization' => 'Tiếng Đức', 'certification' => 'C1', 'experience_years' => 5, 'is_active' => true]);
         $this->get('/giang-vien/co-huong')->assertOk()->assertSee('5+ năm giảng dạy')->assertDontSee('đánh giá từ học viên')->assertDontSee('học viên đã học');
     }
+
+    public function test_trang_khoa_hoc_va_tuyen_dung_chuyen_huong_thay_vi_bao_loi()
+    {
+        foreach (['', '/co-ban-a1-a2', '/trung-cap-b1-b2', '/nang-cao-c1-c2', '/giao-tiep', '/thuong-mai', '/luyen-thi-chung-chi', '/kien-thuc-nen', '/thcs-thpt'] as $u) {
+            $this->get('/khoa-hoc' . $u)->assertRedirect(route('schedule'));
+        }
+        foreach (['', '/giang-vien-toeic'] as $u) {
+            $this->get('/tuyen-dung' . $u)->assertRedirect(route('contact'));
+        }
+    }
 }
