@@ -63,11 +63,13 @@ Xoá phần đã thêm ở ba file cũ, xoá các file của mô-đun, xoá các
 Địa chỉ `/phong-hoc`, quản trị ở `/admin/phong-hoc`. Mã nằm trong `app/KiemTra`, `app/Http/Controllers/KiemTra`, `routes/phong-hoc.php`, `resources/views/phong-hoc`, `public/kiem-tra`. Dữ liệu ở các bảng `kt_*`; tài khoản và khoá AI dùng chung với phòng thi thử.
 
 - **Đề và file nghe** để ở `storage/app/kiem-tra` (`de/*.json`, `am-thanh/*.m4a`), không đưa lên GitHub. Tạo lại bằng `python3 .xuat_de_len_web/xuat_web.py <thư mục đích>` (chạy từ thư mục dự án, xuất mọi trình độ). Hiện có 46 đề, A1.1 đến B1.2. Chưa có Thi cuối B1.2: cần dành riêng 3 đề telc B1. Đề luyện chỉ phát giấy. Đổi chỗ để bằng `KIEM_TRA_THU_MUC` trong `.env`.
+- **Thi cuối B1.2** (`b12-4`, `-lai`, `-du`) lấy từ đề telc MT13, MT10, UT1, xuất bằng `.xuat_de_len_web/telc_b12.py`. Ba đề gốc đang ẩn ở khu ôn B1; đừng cho hiện lại, học viên sẽ biết trước đề thi. Người đã gặp đề gốc ở nhà được tự chuyển sang đề kế tiếp. Điểm từng câu theo telc (`diem_cau`), tổng 225.
 - **Không** tạo thư mục `public/phong-hoc`: trùng địa chỉ thì trang không mở được.
 - **Đưa bản mới lên:** sao lưu, tải mã và đề lên, xoá `bootstrap/cache/config.php`, `bootstrap/cache/routes-v7.php`, `storage/framework/views/*.php`, rồi vào **Cài đặt khu học** bấm **Tạo bảng** (hoặc `php artisan migrate --path=database/migrations/2026_12_24_000001_create_kiem_tra_tables.php`).
 - **Kiểm tra sau khi đưa lên:** `/storage/app/kiem-tra/de/a11-1.json` phải trả 403.
 - **Ẩn/mở:** mặc định ẩn, chỉ giáo viên và học viên của lớp đánh dấu "chạy thử" vào được. Mở ở **Cài đặt khu học**. Giới hạn khu ôn B1/B2 theo lớp là công tắc riêng, mặc định tắt.
 - **Kiểm thử:** `vendor/bin/phpunit --filter PhongHoc` (chạy trên CSDL trong bộ nhớ, không đụng dữ liệu thật).
 - **Chấm Viết:** A1/A2 theo từng ý của đề; thư B1 theo ba tiêu chí telc (`thang: telc`, dùng bộ chấm của phòng thi thử) rồi đổi ra 9 hoặc 10 điểm; đề có `chon3` thì tính ba ý tốt nhất trong bốn.
+- **Bản sao lưu trước lần thêm Thi cuối B1.2:** `~/sao-luu-phong-hoc-3`. Quay lại: `bash ~/ph5/d.sh`.
 - **Bản sao lưu trước lần thêm A1.2–B1:** `~/sao-luu-phong-hoc-2`. Quay lại: `bash ~/ph2/d.sh`.
 - **Bản sao lưu trước lần cài đầu:** `~/sao-luu-phong-hoc` trên hosting. Quay lại bản cũ: `bash ~/ph/d.sh`.
