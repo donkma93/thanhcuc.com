@@ -68,7 +68,6 @@
                                 <i class="fas fa-star text-warning"></i>
                                 <span class="ms-2 fw-bold">5.0</span>
                             </div>
-                            <small class="text-muted">Dựa trên {{ rand(50, 200) }} đánh giá từ học viên</small>
                         </div>
                         
                         <!-- Contact Actions -->
@@ -219,15 +218,6 @@
                                     </div>
                                 </div>
                                 @endif
-                                <div class="info-item">
-                                    <div class="d-flex align-items-center">
-                                        <i class="fas fa-users text-warning me-3"></i>
-                                        <div>
-                                            <strong>Học viên:</strong><br>
-                                            <span class="text-muted">{{ rand(100, 500) }}+ học viên đã học</span>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
                         </div>
                     </div>

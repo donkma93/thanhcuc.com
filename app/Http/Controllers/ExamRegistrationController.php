@@ -18,7 +18,7 @@ class ExamRegistrationController extends Controller
             'exam_schedule_id' => 'required|exists:exam_schedules,id',
             'full_name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'email' => 'nullable|email|max:255',
+            'email' => 'bail|nullable|max:254|email',
             'birth_date' => 'nullable|date|before:today',
             'id_card' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:500',
@@ -29,6 +29,7 @@ class ExamRegistrationController extends Controller
             'full_name.required' => 'Vui lòng nhập họ và tên',
             'phone.required' => 'Vui lòng nhập số điện thoại',
             'email.email' => 'Email không đúng định dạng',
+            'email.max' => 'Email quá dài (tối đa 254 ký tự).',
             'birth_date.before' => 'Ngày sinh không hợp lệ',
         ]);
 
@@ -71,8 +72,8 @@ class ExamRegistrationController extends Controller
                 ], 400);
             }
 
-            // Tạo đăng ký
-            $registration = ExamRegistration::create($request->all());
+            // Chỉ lưu các trường đã kiểm tra ở trên; trạng thái và ghi chú nội bộ do quản trị đặt
+            $registration = ExamRegistration::create($validator->validated());
 
             // Cập nhật số lượng đăng ký hiện tại
             $examSchedule->increment('current_participants');

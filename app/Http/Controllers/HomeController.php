@@ -244,12 +244,13 @@ class HomeController extends Controller
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
             'address' => 'nullable|string|max:255',
-            'email' => 'nullable|email|max:255',
+            'email' => 'bail|nullable|max:254|email',
             'message' => 'nullable|string|max:1000',
         ], [
             'name.required' => 'Vui lòng nhập họ và tên.',
             'phone.required' => 'Vui lòng nhập số điện thoại.',
             'email.email' => 'Email không đúng định dạng.',
+            'email.max' => 'Email quá dài (tối đa 254 ký tự).',
         ]);
 
         $fullMessage = '';
@@ -291,7 +292,7 @@ class HomeController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'email' => 'nullable|email|max:255',
+            'email' => 'bail|nullable|max:254|email',
             'course' => 'required|string|max:100',
             'message' => 'nullable|string|max:1000',
             'selected_course_id' => 'nullable|integer',
@@ -300,6 +301,7 @@ class HomeController extends Controller
             'name.required' => 'Vui lòng nhập họ tên.',
             'phone.required' => 'Vui lòng nhập số điện thoại.',
             'email.email' => 'Email không hợp lệ.',
+            'email.max' => 'Email quá dài (tối đa 254 ký tự).',
             'course.required' => 'Vui lòng chọn chương trình quan tâm.',
         ]);
         
@@ -333,13 +335,14 @@ class HomeController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'email' => 'nullable|email|max:255',
+            'email' => 'bail|nullable|max:254|email',
             'program' => 'required|string|max:100',
             'message' => 'nullable|string|max:1000',
         ], [
             'name.required' => 'Vui lòng nhập họ tên.',
             'phone.required' => 'Vui lòng nhập số điện thoại.',
             'email.email' => 'Email không hợp lệ.',
+            'email.max' => 'Email quá dài (tối đa 254 ký tự).',
             'program.required' => 'Vui lòng chọn chương trình quan tâm.',
         ]);
         
@@ -361,13 +364,14 @@ class HomeController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'email' => 'nullable|email|max:255',
+            'email' => 'bail|nullable|max:254|email',
             'current_level' => 'nullable|string|max:50',
             'message' => 'nullable|string|max:1000',
         ], [
             'name.required' => 'Vui lòng nhập họ tên.',
             'phone.required' => 'Vui lòng nhập số điện thoại.',
             'email.email' => 'Email không hợp lệ.',
+            'email.max' => 'Email quá dài (tối đa 254 ký tự).',
         ]);
         
         // Lưu thông tin đăng ký kiểm tra trình độ

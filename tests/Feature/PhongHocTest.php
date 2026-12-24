@@ -373,7 +373,10 @@ class PhongHocTest extends TestCase
             $this->get("/phong-hoc/giao-vien/lop/$lop->id")->assertOk()->assertSee($b->ma_phong);
 
             $this->la($lan['ma'], $lan['pin']);
-            $this->get('/phong-hoc/trang-cua-toi')->assertOk()->assertSee('đang mở')->assertDontSee($b->ma_phong);
+            // Tạm thay mã 4 số bằng chuỗi riêng: số ngẫu nhiên có thể trùng một số khác trong HTML
+            Kt::b('buoi')->where('id', $b->id)->update(['ma_phong' => 'MA-PHONG-BI-MAT']);
+            $this->get('/phong-hoc/trang-cua-toi')->assertOk()->assertSee('đang mở')->assertDontSee('MA-PHONG-BI-MAT');
+            Kt::b('buoi')->where('id', $b->id)->update(['ma_phong' => $b->ma_phong]);
             $l = $this->lam($b);
             $this->assertSame('xong', $l->trang_thai);
             $this->assertEquals(100, $l->phan_tram);
