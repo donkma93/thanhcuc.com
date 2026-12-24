@@ -182,7 +182,7 @@ class AiCham
         return $out;
     }
 
-    private static function goi(array $body): array
+    public static function goi(array $body): array
     {
         if (function_exists('set_time_limit')) {
             @set_time_limit(300);
@@ -251,9 +251,13 @@ class AiCham
         if ($a->status === 'graded' && !$lai) {
             return null;
         }
-        $part = Kho::de($a->exam_id)['parts']['W'] ?? null;
+        $e = Kho::de($a->exam_id);
+        $part = $e ? Kho::phanW($e, json_decode((string) $a->answers, true)) : null;
         if (!$part) {
             return 'Đề không có phần Viết.';
+        }
+        if (!empty($part['b2'])) {
+            return 'AI chưa chấm bài Viết B2, giáo viên chấm.'; // cần lời nhắc và thang chấm riêng cho B2
         }
         // Nộp đi nộp lại trong ngày: quá mức thì để giáo viên bấm chấm
         $max = config('thi_thu_b1.thi_ai_moi_ngay');

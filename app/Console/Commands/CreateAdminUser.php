@@ -35,7 +35,7 @@ class CreateAdminUser extends Command
         // Lấy thông tin từ options hoặc prompt
         $name = $this->option('name') ?: $this->ask('Họ và tên');
         $email = $this->option('email') ?: $this->ask('Email');
-        $password = $this->option('password') ?: $this->secret('Mật khẩu (tối thiểu 6 ký tự)');
+        $password = $this->option('password') ?: $this->secret('Mật khẩu (tối thiểu 10 ký tự)');
         $role = $this->option('role') ?: $this->choice('Vai trò', ['admin', 'manager'], 0);
 
         // Validate input
@@ -46,7 +46,7 @@ class CreateAdminUser extends Command
         ], [
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:admin_users,email',
-            'password' => 'required|min:6',
+            'password' => 'required|min:10',
         ]);
 
         if ($validator->fails()) {

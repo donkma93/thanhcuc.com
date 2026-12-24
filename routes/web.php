@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\CourseController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\JobController;
 
@@ -25,23 +24,10 @@ Route::get('/ve-chung-toi', [HomeController::class, 'about'])->name('about');
 Route::get('/tin-tuc', [HomeController::class, 'news'])->name('news');
 Route::get('/tin-tuc/{slug}', [HomeController::class, 'newsDetail'])->name('news.detail');
 
-// Khóa học tiếng Đức
-Route::prefix('khoa-hoc')->name('courses.')->group(function () {
-    Route::get('/', [CourseController::class, 'index'])->name('index');
-    
-    // Các khóa học tiếng Đức theo CEFR
-    Route::get('/co-ban-a1-a2', [CourseController::class, 'foundation'])->name('foundation');
-    Route::get('/trung-cap-b1-b2', [CourseController::class, 'intermediate'])->name('intermediate');
-    Route::get('/nang-cao-c1-c2', [CourseController::class, 'advanced'])->name('advanced');
-    Route::get('/giao-tiep', [CourseController::class, 'conversation'])->name('conversation');
-    Route::get('/thuong-mai', [CourseController::class, 'business'])->name('business');
-    Route::get('/luyen-thi-chung-chi', [CourseController::class, 'exam'])->name('exam');
-    
-    // Giữ lại các routes cũ để tránh 404 (có thể redirect sau)
-    // German course routes will be added here if needed
-    Route::get('/kien-thuc-nen', [CourseController::class, 'foundation'])->name('foundation_old');
-    Route::get('/thcs-thpt', [CourseController::class, 'intermediate'])->name('secondary');
-});
+// Khóa học: chưa có giao diện riêng nên chuyển về lịch khai giảng (302, để sau này làm trang thật thì trỏ lại CourseController)
+Route::get('/khoa-hoc/{trang?}', function () {
+    return redirect()->route('schedule');
+})->name('courses.index');
 
 // Giảng viên
 Route::get('/giang-vien', [TeacherController::class, 'index'])->name('teachers');
@@ -49,8 +35,10 @@ Route::get('/giang-vien/{slug}', [TeacherController::class, 'show'])->name('teac
 
 // Tuyển dụng
 Route::prefix('tuyen-dung')->name('jobs.')->group(function () {
-    Route::get('/', [JobController::class, 'index'])->name('index');
-    Route::get('/{slug}', [JobController::class, 'show'])->name('show');
+    // Nội dung cũ chưa dùng được: chuyển về trang liên hệ, tin trong quản trị vẫn giữ
+    Route::get('/{slug?}', function () {
+        return redirect()->route('contact');
+    })->name('index');
     Route::post('/ung-tuyen', [JobController::class, 'apply'])->name('apply');
 });
 
@@ -256,3 +244,4 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
 
 // Mô-đun "Thi thử tiếng Đức B1"
 require __DIR__ . '/thi-thu-b1.php';
+require __DIR__ . '/phong-hoc.php';

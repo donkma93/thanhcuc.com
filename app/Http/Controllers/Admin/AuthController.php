@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AdminAuth;
 use App\Models\AdminUser;
 use App\Traits\HasMessagebox;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -34,11 +35,12 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required|email',
+            'email' => 'bail|required|max:254|email',
             'password' => 'required|min:6',
         ], [
             'email.required' => 'Vui lòng nhập email.',
             'email.email' => 'Email không hợp lệ.',
+            'email.max' => 'Email quá dài (tối đa 254 ký tự).',
             'password.required' => 'Vui lòng nhập mật khẩu.',
             'password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
         ]);
@@ -87,13 +89,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         // Lưu thông tin admin vào session
-        session(['admin_user' => [
-            'id' => $adminUser->id,
-            'name' => $adminUser->name,
-            'email' => $adminUser->email,
-            'role' => $adminUser->role,
-            'is_active' => $adminUser->is_active,
-        ]]);
+        session(['admin_user' => AdminAuth::phien($adminUser)]);
 
         // Cập nhật last login
         $adminUser->updateLastLogin();

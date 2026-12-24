@@ -2,6 +2,7 @@
 
 namespace App\ThiThuB1;
 
+use App\KiemTra\Kt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
@@ -15,6 +16,7 @@ class TaiKhoan
     private const KHOA_GIAY = 900; // khoá tạm 15 phút
     private const SAI_TEN = 5;
     private const SAI_IP = 20;
+    private const SAI_LOP = 200; // cả lớp chung mạng, đang có buổi kiểm tra
 
     /* ===== Tên và PIN ===== */
 
@@ -62,7 +64,13 @@ class TaiKhoan
     {
         LaravelDb::transaction(function () use ($id) {
             foreach (['attempts', 'practice', 'review', 'reports', 'vocab', 'diagnostic', 'writing_practice'] as $t) {
-                Db::b($t)->where('user_id', $id)->delete();
+                Db::caHai($t)->where('user_id', $id)->delete();
+            }
+            if (Kt::coBang()) { // khu Phòng học & thi
+                Kt::b('noi')->whereIn('ghi_danh_id', Kt::b('ghi_danh')->where('user_id', $id)->pluck('id'))->delete();
+                foreach (['bai_lam', 'ghi_danh', 'quyen', 'gv_lop', 'ma'] as $t) {
+                    Kt::b($t)->where('user_id', $id)->delete();
+                }
             }
             Db::b('users')->where('id', $id)->delete();
         });
@@ -91,7 +99,7 @@ class TaiKhoan
 
     private static function chot(string $khoa): array
     {
-        return [sha1($khoa), str_starts_with($khoa, 'ip:') ? self::SAI_IP : self::SAI_TEN];
+        return [sha1($khoa), str_starts_with($khoa, 'lop:') ? self::SAI_LOP : (str_starts_with($khoa, 'ip:') ? self::SAI_IP : self::SAI_TEN)];
     }
 
     /** Số phút còn phải chờ (0 = không bị chặn). */

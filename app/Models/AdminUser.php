@@ -36,6 +36,14 @@ class AdminUser extends Authenticatable
         $this->attributes['password'] = Hash::make($password);
     }
 
+    /** Mật khẩu mặc định cũ (từng nằm trong mã nguồn) và các mật khẩu ai cũng thử đầu tiên */
+    public static function deDoan(string $p): bool
+    {
+        $p = mb_strtolower($p);
+
+        return preg_match('/^(admin|manager|quanly|thanhcuc|password|matkhau|123)[\W\d_]*$/', $p) || preg_match('/^(.)\1+$/u', $p) || str_contains('01234567890123456789', $p);
+    }
+
     public function isActive()
     {
         return $this->is_active;

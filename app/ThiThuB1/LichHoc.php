@@ -28,7 +28,7 @@ class LichHoc
         $hangDoi = array_values(array_filter($moi, fn ($e) => $e['id'] !== $giu));
 
         $viec = [];
-        $canChanDoan = !$coChanDoan && !$daThi;
+        $canChanDoan = !$coChanDoan && !$daThi && !Cap::b2(); // bài chẩn đoán chỉ có ở B1
         if ($canChanDoan) {
             $viec[] = ['kind' => 'diag', 'title' => 'Làm bài chẩn đoán', 'detail' => '30 câu, biết ngay kỹ năng nào cần luyện trước', 'href' => route('thi-thu-b1.chan-doan'), 'minutes' => 25];
         }

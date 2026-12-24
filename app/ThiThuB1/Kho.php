@@ -2,14 +2,21 @@
 
 namespace App\ThiThuB1;
 
-/** Kho đề: storage/app/b1/exams/*.json, luyen-viet.json, de-an.json, audio/. Không nằm trong public, không đưa lên GitHub. */
+/**
+ * Kho đề: storage/app/b1/exams/*.json, luyen-viet.json, de-an.json, audio/. Không nằm trong public, không đưa lên GitHub.
+ * B2 có kho riêng (storage/app/b2), cùng cấu trúc, thêm luyen-tap/*.json là các bài ôn lẻ từng phần.
+ */
 class Kho
 {
-    private static ?array $de = null;
+    /** Đề đã nạp, theo trình độ */
+    private static array $de = [];
+
+    /** Bài Viết B2 chọn 1 trong 2 đề: lựa chọn lưu trong bài làm như "câu 0" (các câu thật đánh số từ 1) */
+    public const CHON_VIET = '0';
 
     public static function thuMuc(string $con = ''): string
     {
-        return rtrim(config('thi_thu_b1.thu_muc'), '/') . ($con === '' ? '' : '/' . $con);
+        return rtrim(config(Cap::b2() ? 'thi_thu_b1.thu_muc_b2' : 'thi_thu_b1.thu_muc'), '/') . ($con === '' ? '' : '/' . $con);
     }
 
     private static function json(string $file): array
@@ -21,19 +28,85 @@ class Kho
 
     private static function nap(): array
     {
-        if (self::$de === null) {
+        $cap = Cap::ma();
+        if (!isset(self::$de[$cap])) {
             $ds = glob(self::thuMuc('exams') . '/*.json') ?: [];
             natsort($ds);
-            self::$de = [];
+            self::$de[$cap] = [];
             foreach ($ds as $f) {
                 $e = json_decode(file_get_contents($f), true);
                 if (is_array($e) && isset($e['id'])) {
-                    self::$de[$e['id']] = self::doiTen($e);
+                    self::$de[$cap][$e['id']] = self::doiTen($e);
+                }
+            }
+            if ($cap === 'b2') { // B2: xếp đề theo số trong mã ("Đề 1" … "Đề 8"), không theo tên file
+                uasort(self::$de[$cap], fn ($x, $y) => strnatcmp(self::ma($x), self::ma($y)));
+            }
+            $ds = glob(self::thuMuc('luyen-tap') . '/*.json') ?: [];
+            natsort($ds);
+            foreach ($ds as $f) {
+                $e = self::baiOn(json_decode(file_get_contents($f), true));
+                if ($e) {
+                    self::$de[$cap][$e['id']] = $e;
                 }
             }
         }
 
-        return self::$de;
+        return self::$de[$cap];
+    }
+
+    /** Bài ôn lẻ (một phần) thành dạng đề có một phần, để dùng chung trang Luyện, chấm và Ôn tập. */
+    private static function baiOn($p): ?array
+    {
+        if (!is_array($p) || ($p['kind'] ?? '') !== 'practice' || !isset($p['id'], $p['teil'], $p['part']['items'])) {
+            return null;
+        }
+        $teil = $p['teil'];
+        $so = preg_match('/(\d+)$/', $p['id'], $m) ? $m[1] : '';
+
+        return ['id' => $p['id'], 'level' => $p['level'] ?? '', 'luyenLe' => true, 'title' => $p['title'] ?? $p['id'],
+            'subtitle' => trim("Ôn $so") . ' · ' . (ThongKe::PHAN[$teil] ?? $teil),
+            'source' => $p['source'] ?? '', 'status' => $p['status'] ?? '', 'ghiChuDuyet' => $p['ghiChuDuyet'] ?? [],
+            'blocks' => [['id' => $teil[0] === 'H' ? 'H' : 'LS', 'label' => $p['part']['name'] ?? $teil, 'minutes' => 0, 'parts' => [$teil]]],
+            'parts' => [$teil => $p['part']]];
+    }
+
+    /** Trình độ này đã có đề trong kho chưa (để hiện nút chuyển B1 | B2) */
+    public static function coCap(string $cap): bool
+    {
+        return (bool) glob(rtrim(config($cap === 'b2' ? 'thi_thu_b1.thu_muc_b2' : 'thi_thu_b1.thu_muc'), '/') . '/exams/*.json');
+    }
+
+    /** Bài ôn lẻ từng phần (chỉ có ở B2), không phải đề */
+    public static function luyenLe(array $e): bool
+    {
+        return !empty($e['luyenLe']);
+    }
+
+    /** Phần Viết theo dạng thư B1 ("letter"). B2 chọn 1 trong 2 đề: lấy đề học viên đã chọn (mặc định đề đầu). */
+    public static function phanW(array $e, $answers = []): ?array
+    {
+        $w = $e['parts']['W'] ?? null;
+        if (!$w || $w['kind'] !== 'letter_b2') {
+            return $w;
+        }
+        $chon = is_array($answers) ? ($answers[self::CHON_VIET] ?? null) : null;
+        $t = $w['tasks'][0];
+        foreach ($w['tasks'] as $x) {
+            if ($x['id'] === $chon) {
+                $t = $x;
+            }
+        }
+
+        return ['kind' => 'letter', 'b2' => true, 'task' => $t['id'], 'label' => $t['label'] ?? '', 'name' => $w['name'], 'title' => $w['title'],
+            'instruction' => $w['instruction'] ?? '', 'minWords' => $w['minWords'] ?? 150,
+            'intro' => $t['intro'] ?? '', 'letter' => $t['letter'] ?? '', 'points' => $t['points'] ?? [], 'items' => []];
+    }
+
+    /** Phần Viết (B1 "letter", B2 "letter_b2"), không chấm tự động */
+    public static function laViet(array $p): bool
+    {
+        return str_starts_with($p['kind'], 'letter');
     }
 
     /**
@@ -62,7 +135,7 @@ class Kho
 
     public static function xoaNhoTam(): void
     {
-        self::$de = null;
+        self::$de = [];
     }
 
     /** Lý do ẩn ghi sẵn trong de-an.json */
@@ -133,7 +206,8 @@ class Kho
         $n = 0;
         foreach ($e['blocks'] as $b) {
             foreach ($b['parts'] as $pid) {
-                $n += count($e['parts'][$pid]['items']);
+                $p = $e['parts'][$pid];
+                $n += isset($p['items']) ? count($p['items']) : (isset($p['tasks']) ? 1 : 0);
             }
         }
 

@@ -1,0 +1,2 @@
+{{-- Đề bài viết: tình huống, thư nhận được (B1), các ý --}}
+<div class="muted">@isset($de['viet']['vor'])<p>{{ App\KiemTra\Trang::de($de['viet']['vor']) }}</p><p class="serif" style="margin:8px 0;padding-left:14px;border-left:3px solid var(--line2)">{{ App\KiemTra\Trang::de($de['viet']['brief']) }}</p>@endisset<p>{{ App\KiemTra\Trang::de($de['viet']['de']) }} {{ implode(' · ', $de['viet']['y']) }}</p></div>

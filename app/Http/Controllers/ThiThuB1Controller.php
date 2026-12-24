@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\ThiThuB1\AiCham;
 use App\ThiThuB1\CaiDat;
+use App\ThiThuB1\Cap;
 use App\ThiThuB1\Db;
 use App\ThiThuB1\Kho;
 use App\ThiThuB1\TaiKhoan;
@@ -42,7 +43,15 @@ class ThiThuB1Controller extends Controller
 
     public function index()
     {
-        return view('thi-thu-b1.index', ['muc' => config('thi_thu_b1.muc'), 'daMo' => $this->tinhTrang()['xong']]);
+        $muc = config('thi_thu_b1.muc');
+        if (Cap::b2()) {
+            unset($muc['chan-doan']); // bài chẩn đoán chỉ có ở B1
+        }
+        if (!Kho::viet()) {
+            unset($muc['luyen-viet']);
+        }
+
+        return view('thi-thu-b1.index', ['muc' => $muc, 'daMo' => $this->tinhTrang()['xong']]);
     }
 
     private function den(?string $muc, object $u): string

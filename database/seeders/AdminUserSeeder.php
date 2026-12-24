@@ -2,45 +2,22 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\AdminUser;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class AdminUserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     *
-     * @return void
-     */
+    /** Tạo tài khoản quản trị đầu tiên với mật khẩu ngẫu nhiên. Đã có tài khoản thì không đụng tới. */
     public function run()
     {
-        // Tạo admin user mặc định
-        AdminUser::updateOrCreate(
-            ['email' => 'admin@thanhcuc.edu.vn'],
-            [
-                'name' => 'Admin Thanh Cúc',
-                'email' => 'admin@thanhcuc.edu.vn',
-                'password' => 'admin123', // Sẽ được hash tự động trong model
-                'role' => 'admin',
-                'is_active' => true,
-            ]
-        );
+        if (AdminUser::query()->exists()) {
+            $this->command->info('Đã có tài khoản quản trị, bỏ qua.');
 
-        // Tạo thêm một admin user khác (tùy chọn)
-        AdminUser::updateOrCreate(
-            ['email' => 'manager@thanhcuc.edu.vn'],
-            [
-                'name' => 'Quản lý Thanh Cúc',
-                'email' => 'manager@thanhcuc.edu.vn',
-                'password' => 'manager123',
-                'role' => 'manager',
-                'is_active' => true,
-            ]
-        );
-
-        $this->command->info('Admin users created successfully!');
-        $this->command->info('Email: admin@thanhcuc.edu.vn | Password: admin123');
-        $this->command->info('Email: manager@thanhcuc.edu.vn | Password: manager123');
+            return;
+        }
+        $matKhau = Str::random(16);
+        AdminUser::create(['name' => 'Admin Thanh Cúc', 'email' => 'admin@thanhcuc.edu.vn', 'password' => $matKhau, 'role' => 'admin', 'is_active' => true]);
+        $this->command->info("Tài khoản: admin@thanhcuc.edu.vn | Mật khẩu (chỉ hiện một lần): $matKhau");
     }
 }

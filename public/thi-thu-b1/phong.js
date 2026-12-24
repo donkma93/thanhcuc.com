@@ -36,7 +36,9 @@
     s.innerHTML = `<svg width="${co}" height="${co}" viewBox="0 0 24 24" fill="none" stroke="${mau}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[ten]}</svg>`;
     return s.firstChild;
   }
-  const logo = () => h('span.logo.toi', null, h('span.logo-o.head', null, 'B1', h('i')));
+  const logo = () => h('span.logo.toi', null, h('span.logo-o.head', null, (window.B1 && B1.cap) || 'B1', h('i')));
+  const laViet = (p) => p.kind.startsWith('letter'); // B1 "letter", B2 "letter_b2"
+  const CHON_VIET = '0'; // B2: đề Viết đã chọn (A/B), lưu cùng bài làm như "câu 0"
   const soTu = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
   const hai = (n) => String(n).padStart(2, '0');
   const trang = (v) => { try { return v(); } catch { return null; } };
@@ -58,6 +60,8 @@
     if (!r.ok) throw Object.assign(new Error(j.error || 'Máy chủ báo lỗi ' + r.status + '.'), { ma: r.status });
     return j;
   }
+
+  window.B1 = Object.assign(window.B1 || {}, { h, gui, icon }); // khu Phòng học & thi dùng lại
 
   /* ===== Tô câu chứa đáp án ===== */
   const chuan = (c) => (/\s/.test(c) ? ' ' : /[„“”"«»]/.test(c) ? '"' : /[‚‘’']/.test(c) ? "'" : /[–—]/.test(c) ? '-' : c.toLowerCase());
@@ -227,6 +231,56 @@
             thanh,
             h('div', { style: 'display:flex;justify-content:space-between;margin-top:8px;font-size:14px;gap:10px;flex-wrap:wrap' }, h('span.muted', null, st.note || 'Tự động lưu. Tắt kiểm tra chính tả như khi thi thật.'), dem)));
       },
+    };
+    /* B2: chọn 1 trong 2 đề (A/B), ít nhất 150 từ. st.doiDuoc() cho biết còn được đổi đề không (5 phút đầu). */
+    dang.letter_b2 = () => {
+      const MIN = part.minWords || 150, MAX = MIN + 100, o = h('div', { style: 'display:grid;gap:14px' });
+      const doiDuoc = () => !st.doiDuoc || st.doiDuoc();
+      const ve = () => {
+        const t = part.tasks.find((x) => x.id === co(CHON_VIET));
+        o.replaceChildren(t ? viet(t) : chonDe());
+      };
+      const chonDe = () => h('div.panes', { style: 'display:grid;gap:14px' },
+        h('p', { style: 'font-weight:600' }, 'Chọn một trong hai đề. Trong 5 phút đầu bạn vẫn đổi được đề.'),
+        h('div', { style: 'display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))' }, part.tasks.map((t) => h('article.card', { style: 'padding:18px;display:grid;gap:10px;align-content:start' },
+          h('div', { style: 'display:flex;gap:10px;align-items:center' }, h('span.adkey', null, t.id), h('h3', { style: 'font-size:17px' }, t.label)),
+          h('p.serif', { style: 'font-style:italic;font-size:16px', lang: 'de' }, t.intro),
+          h('article.paper', { style: 'padding:16px 20px;font-size:15px', lang: 'de' }, doan(t.letter || '')),
+          h('ul', { style: 'margin:0;padding-left:20px;font-family:var(--f-serif);font-size:15.5px', lang: 'de' }, (t.points || []).map((x) => h('li', null, x))),
+          h('button.btn', { type: 'button', style: 'justify-self:start', onclick: () => { st.chon(CHON_VIET, t.id); ve(); } }, 'Chọn đề này ', icon('arrow', 18))))));
+      const viet = (t) => {
+        const dem = h('span.num', { style: 'font-weight:600' }), mau = h('i'), thanh = h('div.thanh-tu', { 'aria-hidden': 'true' }, mau, h('b', { style: 'left:' + (MIN / MAX * 100) + '%' }));
+        const o2 = h('textarea.letter', { id: 'letter', spellcheck: 'false', lang: 'de', placeholder: `Absender\nAnschrift\n\nOrt, Datum\n\nBetreff: …\n\n${loiChao(t.letter || '', t.intro || '')}\n\n…`,
+          oninput: () => { st.viet(o2.value); dem2(); } });
+        const dem2 = () => {
+          const n = soTu(o2.value), mauSac = n < MIN * 0.7 ? 'var(--muted)' : n < MIN ? 'var(--orange, #F57F25)' : n <= MAX ? 'var(--green)' : 'var(--orange, #F57F25)';
+          dem.textContent = n + ' từ' + (n < MIN ? ` · còn ${MIN - n} từ nữa là đủ ${MIN}` : n <= MAX ? ' · độ dài ổn' : ' · hơi dài, nên gọn lại');
+          dem.style.color = mauSac;
+          mau.style.width = Math.min(100, n / MAX * 100) + '%';
+          mau.style.background = mauSac;
+        };
+        o2.value = st.writing || '';
+        dem2();
+        const khac = part.tasks.find((x) => x.id !== t.id);
+        const doi = doiDuoc() && khac && h('button.btn.sm.ghost', { type: 'button', onclick: () => {
+          if (o2.value.trim() && !confirm(`Đổi sang đề ${khac.id}? Bài đang viết vẫn giữ nguyên trong ô viết.`)) return;
+          st.chon(CHON_VIET, ''); ve();
+        } }, 'Đổi đề');
+        return hai2(
+          h('div.pane-text', { style: 'display:grid;gap:14px' },
+            h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span.adkey', null, t.id), h('h3', { style: 'font-size:17px;flex:1' }, t.label), doi),
+            h('p.serif', { style: 'font-style:italic;font-size:16px', lang: 'de' }, t.intro),
+            h('article.paper', { style: 'padding:22px 26px', lang: 'de' }, doan(t.letter || '')),
+            h('div.card', { style: 'padding:18px' }, h('b', null, 'Viết ít nhất 2 ý sau và thêm 1 ý của riêng bạn:'),
+              h('div', { style: 'display:grid;gap:6px;margin-top:8px;font-family:var(--f-serif);font-size:16px', lang: 'de' }, (t.points || []).map((x) => h('label', { style: 'display:flex;gap:10px;align-items:flex-start' }, h('input', { type: 'checkbox', style: 'margin-top:5px' }), h('span', null, x)))),
+              h('p.muted', { style: 'font-size:13.5px;margin-top:8px' }, 'Tự đánh dấu ý đã viết. Đừng quên người gửi, địa chỉ, ngày, dòng Betreff, lời chào và lời kết.'))),
+          h('div.pane-q', { style: 'flex-basis:560px' },
+            h('label', { for: 'letter', style: 'font-weight:600;display:block;margin-bottom:8px' }, 'Bài viết của bạn'), o2,
+            thanh,
+            h('div', { style: 'display:flex;justify-content:space-between;margin-top:8px;font-size:14px;gap:10px;flex-wrap:wrap' }, h('span.muted', null, st.note || 'Tự động lưu. Tắt kiểm tra chính tả như khi thi thật.'), dem)));
+      };
+      ve();
+      return o;
     };
     dang.gap_mc = dang.gap_bank = dang.gap;
     const el = dang[part.kind]();
@@ -583,8 +637,8 @@
     let khung = null, nghe = null, to2 = null, dangNop = false, hop = null;
     const dung = Object.fromEntries(Object.entries(times).filter(([k]) => k.startsWith('t_')).map(([k, v]) => [k.slice(2), v])); // giây đã dùng từng phần
 
-    const dem = (p) => (exam.parts[p].kind === 'letter' ? (writing.trim() ? 1 : 0) : exam.parts[p].items.filter((it) => answers[it.n]).length);
-    const tong = (p) => (exam.parts[p].kind === 'letter' ? 1 : exam.parts[p].items.length);
+    const dem = (p) => (laViet(exam.parts[p]) ? (writing.trim() ? 1 : 0) : exam.parts[p].items.filter((it) => answers[it.n]).length);
+    const tong = (p) => (laViet(exam.parts[p]) ? 1 : exam.parts[p].items.length);
     const cuoi = () => bi === blocks.length - 1;
 
     /* Tự lưu: 2 giây sau thay đổi cuối, từng lượt một để lượt cũ không đè lượt mới */
@@ -641,7 +695,7 @@
       for (const { i, p, t } of tabs) t.dat({ c: dem(p), t: tong(p), dangMo: p === pid, khoa: i === bi ? '' : i < bi ? 'Đã nộp' : 'Chưa mở' });
     }
     function moPhieu(mo) {
-      to2 = mo ? phieu({ exam, parts: block.parts.filter((p) => exam.parts[p].kind !== 'letter'), answers, chon, dangMo: () => pid, sang, dong: () => moPhieu(false) }) : null;
+      to2 = mo ? phieu({ exam, parts: block.parts.filter((p) => !laViet(exam.parts[p])), answers, chon, dangMo: () => pid, sang, dong: () => moPhieu(false) }) : null;
       oPhieu.replaceChildren(...(to2 ? [to2.el] : []));
       nutPhieu.setAttribute('aria-expanded', !!to2);
     }
@@ -658,7 +712,7 @@
     function sang(p) { if (!block.parts.includes(p)) return; pid = p; gomGio(); vePhan(); scrollTo({ top: 0 }); }
     function vePhan() {
       const p = exam.parts[pid];
-      khung = phan(p, { answers, chon, writing, viet: (s) => { writing = s; doi(); capNhat(); } });
+      khung = phan(p, { answers, chon, writing, viet: (s) => { writing = s; doi(); capNhat(); }, doiDuoc: () => bayGio() - (times.W || 0) < 5 * 60e3 });
       oPhan.replaceChildren(khung.el);
       cd.replaceChildren(...chiDan(p, goiY));
       veGoiY();

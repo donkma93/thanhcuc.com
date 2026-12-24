@@ -37,11 +37,13 @@ class JobController extends Controller
         $request->validate([
             'job_id' => 'required|exists:job_postings,id',
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
+            'email' => 'bail|required|max:254|email',
             'phone' => 'required|string|max:20',
             'position' => 'required|string|max:255',
             'cv_link' => 'required|url|max:500',
             'cover_letter' => 'nullable|string|max:2000',
+        ], [
+            'email.max' => 'Email quá dài (tối đa 254 ký tự).',
         ]);
         
         // Xử lý lưu đơn ứng tuyển

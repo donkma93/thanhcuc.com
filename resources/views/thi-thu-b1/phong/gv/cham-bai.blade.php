@@ -6,7 +6,7 @@
 <div class="wrap trang" @if (count($sotAi)) data-sot-ai='@json($sotAi->map(fn ($id) => App\ThiThuB1\Hien::r('ai', $id, false)))' @endif>
     <div>
         <h1>Bài cần chấm</h1>
-        <p class="muted" style="margin-top:4px">{{ $cho }} bài Viết đang chờ. Trắc nghiệm đã được chấm tự động.{{ $ai ? ' Bài Viết được AI chấm ngay khi nộp; giáo viên chỉ cần xem lại khi muốn.' : ' AI chấm Viết chưa bật (xem THI_THU_B1_GUIDE.md).' }}</p>
+        <p class="muted" style="margin-top:4px">{{ $cho }} bài Viết đang chờ. Trắc nghiệm đã được chấm tự động.{{ App\ThiThuB1\Cap::b2() ? ' Bài Viết B2 do giáo viên chấm, AI chưa chấm B2.' : ($ai ? ' Bài Viết được AI chấm ngay khi nộp; giáo viên chỉ cần xem lại khi muốn.' : ' AI chấm Viết chưa bật (xem THI_THU_B1_GUIDE.md).') }}</p>
     </div>
     <section class="card scroll-x" style="padding:8px">
         <table class="tbl">

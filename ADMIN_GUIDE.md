@@ -21,10 +21,10 @@ URL: https://thanhcuc.edu.vn/admin/login
 ### Tài Khoản Mặc Định
 ```
 Email: admin@thanhcuc.edu.vn
-Password: admin123
+Password: (không ghi ở đây; quản lý giữ)
 
 Email: manager@thanhcuc.edu.vn  
-Password: manager123
+Password: (không ghi ở đây; quản lý giữ)
 ```
 
 > ⚠️ **Quan trọng**: Hãy đổi mật khẩu mặc định ngay sau lần đăng nhập đầu tiên!

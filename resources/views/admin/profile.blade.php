@@ -61,7 +61,7 @@
                                     @error('password')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
-                                    <div class="form-text">Tối thiểu 6 ký tự</div>
+                                    <div class="form-text">Tối thiểu 10 ký tự</div>
                                 </div>
                             </div>
                             
@@ -75,6 +75,16 @@
                             </div>
                         </div>
                         
+                        <div class="mb-3">
+                            <label for="current_password" class="form-label">Mật khẩu hiện tại</label>
+                            <input type="password" class="form-control @error('current_password') is-invalid @enderror" 
+                                   id="current_password" name="current_password" autocomplete="current-password">
+                            @error('current_password')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                            <div class="form-text">Cần nhập khi đổi email hoặc mật khẩu</div>
+                        </div>
+
                         <div class="d-flex justify-content-between">
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-save me-1"></i>
@@ -161,7 +171,7 @@
                             Mẹo bảo mật
                         </h6>
                         <ul class="mb-0 small">
-                            <li>Sử dụng mật khẩu mạnh (ít nhất 8 ký tự)</li>
+                            <li>Sử dụng mật khẩu mạnh (ít nhất 10 ký tự)</li>
                             <li>Kết hợp chữ hoa, chữ thường, số và ký tự đặc biệt</li>
                             <li>Không chia sẻ thông tin đăng nhập</li>
                             <li>Đăng xuất sau khi sử dụng xong</li>
@@ -174,7 +184,7 @@
                             @csrf
                             <button type="submit" class="btn btn-outline-danger btn-sm">
                                 <i class="fas fa-sign-out-alt me-1"></i>
-                                Đăng xuất khỏi tất cả thiết bị
+                                Đăng xuất
                             </button>
                         </form>
                     </div>
