@@ -38,11 +38,15 @@
         
         .sidebar .nav-link {
             color: rgba(255,255,255,0.8);
-            padding: 12px 20px;
+            display: flex;
+            align-items: baseline;
+            padding: 10px 12px;
             border-radius: 8px;
-            margin: 2px 10px;
+            margin: 2px 4px;
             transition: all 0.3s ease;
         }
+        
+        .sidebar .nav-link .badge { margin-left: auto; }
         
         .sidebar .nav-link:hover,
         .sidebar .nav-link.active {
@@ -52,8 +56,8 @@
         }
         
         .sidebar .nav-link i {
-            width: 20px;
-            margin-right: 10px;
+            flex: 0 0 20px;
+            margin-right: 8px;
         }
         
         .main-content {
@@ -67,7 +71,7 @@
         .navbar-brand {
             color: white !important;
             font-weight: 600;
-            font-size: 1.2rem;
+            font-size: 1.05rem;
         }
         
         .btn-primary {

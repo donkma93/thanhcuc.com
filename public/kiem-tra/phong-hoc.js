@@ -54,7 +54,7 @@
     setInterval(luu, 10000); // cũng để nhận thêm giờ và biết giáo viên đã đóng bài
 
     /* ----- Đồng hồ, nộp ----- */
-    const gio = h('span.t.num'), dongHo = h('div.timer', { role: 'timer', 'aria-label': 'Thời gian còn lại' }, icon('clock'), gio);
+    const gio = h('span.t.num', null, Math.floor(Math.max(0, dl.con) / 60) + ':' + String(Math.max(0, Math.round(dl.con)) % 60).padStart(2, '0')), dongHo = h('div.timer', { role: 'timer', 'aria-label': 'Thời gian còn lại' }, icon('clock'), gio);
     setInterval(() => {
       const c = Math.max(0, Math.round((het - Date.now()) / 1000));
       gio.textContent = Math.floor(c / 60) + ':' + String(c % 60).padStart(2, '0');
@@ -243,7 +243,9 @@
     function mo(t) {
       o = t;
       veTab();
-      than.replaceChildren(...(t === 'H' ? [h('div.card.cot-mot', null, mayNghe)] : []), ...(t === 'W' ? phanViet() : phan(t).map((p) => h('div.khoi', null, khoiPhan(p)))));
+      const cs = t === 'W' ? [] : cau(t); // số câu tính theo đề và file nghe, nên phần đầu tiên không phải lúc nào cũng bắt đầu từ 1
+      const dai = cs.length ? [h('p.muted.s14.cot-mot.dai-cau', null, `Phần ${TEN[t]}: câu ${cs[0].n} đến ${cs[cs.length - 1].n}` + (t === 'H' ? ', đúng số đọc trong bài nghe.' : '.'))] : [];
+      than.replaceChildren(...dai, ...(t === 'H' ? [h('div.card.cot-mot', null, mayNghe)] : []), ...(t === 'W' ? phanViet() : phan(t).map((p) => h('div.khoi', null, khoiPhan(p)))));
       const i = the.indexOf(t);
       duoi.replaceChildren(i ? h('button.btn.ghost', { type: 'button', onclick: () => mo(the[i - 1]) }, icon('back', 18), 'Phần trước') : h('span'), the[i + 1] ? h('button.btn', { type: 'button', onclick: () => mo(the[i + 1]) }, 'Phần sau: ' + TEN[the[i + 1]], icon('arrow', 18)) : h('button.btn.amber', { type: 'button', onclick: hoiNop }, 'Nộp bài'));
       scrollTo(0, 0);

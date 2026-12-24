@@ -67,9 +67,13 @@ textarea.input { padding: 12px 14px; min-height: 120px; resize: vertical; width:
 #kt-man .tang { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; margin: 0; }
 #kt-man .tang dt { font-weight: 700; white-space: nowrap; }
 #kt-man .tang dd { margin: 0; }
+#kt-man .dai-cau { margin: 0 4px -8px; }
 #kt-man .thu-den { margin: 12px 0; padding: 14px 18px; background: var(--ground); border-radius: 12px; }
 @media (max-width: 600px) {
   .hop { padding: 16px; }
+  .input, .input.nho { font-size: 16px !important; } /* iPhone tự phóng to trang khi chữ trong ô dưới 16px */
+  summary, .o4 a.s14 { padding: 7px 0; }
+  label:has(> input[type=checkbox]), label:has(> input[type=radio]) { min-height: 34px; }
   .form2 .field { grid-template-columns: 1fr; }
   table.tbl td, table.tbl th { padding: 10px 7px; }
   .kn { grid-template-columns: 96px minmax(0, 1fr) 70px; gap: 8px; }

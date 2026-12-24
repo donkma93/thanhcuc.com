@@ -43,11 +43,8 @@ class VaoController extends Controller
 
     private function thu(Request $r, string $ten, string $pin, \Closure $loi)
     {
-        $khoa = [TaiKhoan::khoaSai($ten)];
-        // Cả lớp dùng chung mạng: trong giờ kiểm tra chỉ giới hạn theo từng tên, không khoá cả phòng học
-        if (!Kt::b('buoi')->where('trang_thai', 'mo')->exists()) {
-            $khoa[] = 'ip:' . $r->ip();
-        }
+        // Cả lớp dùng chung mạng: trong giờ kiểm tra nới giới hạn theo mạng, để vài em gõ sai không khoá cả phòng học
+        $khoa = [TaiKhoan::khoaSai($ten), (Kt::b('buoi')->where('trang_thai', 'mo')->exists() ? 'lop:' : 'ip:') . $r->ip()];
         $cho = fn ($p) => "Nhập sai quá nhiều lần. Thử lại sau $p phút, hoặc nhờ giáo viên cấp lại mã PIN.";
         if ($p = TaiKhoan::phaiCho($khoa)) {
             return $loi($cho($p));

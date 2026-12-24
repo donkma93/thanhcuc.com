@@ -16,6 +16,7 @@ class TaiKhoan
     private const KHOA_GIAY = 900; // khoá tạm 15 phút
     private const SAI_TEN = 5;
     private const SAI_IP = 20;
+    private const SAI_LOP = 200; // cả lớp chung mạng, đang có buổi kiểm tra
 
     /* ===== Tên và PIN ===== */
 
@@ -98,7 +99,7 @@ class TaiKhoan
 
     private static function chot(string $khoa): array
     {
-        return [sha1($khoa), str_starts_with($khoa, 'ip:') ? self::SAI_IP : self::SAI_TEN];
+        return [sha1($khoa), str_starts_with($khoa, 'lop:') ? self::SAI_LOP : (str_starts_with($khoa, 'ip:') ? self::SAI_IP : self::SAI_TEN)];
     }
 
     /** Số phút còn phải chờ (0 = không bị chặn). */

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AdminAuth;
 use App\Models\AdminUser;
 use App\Traits\HasMessagebox;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -87,13 +88,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         // Lưu thông tin admin vào session
-        session(['admin_user' => [
-            'id' => $adminUser->id,
-            'name' => $adminUser->name,
-            'email' => $adminUser->email,
-            'role' => $adminUser->role,
-            'is_active' => $adminUser->is_active,
-        ]]);
+        session(['admin_user' => AdminAuth::phien($adminUser)]);
 
         // Cập nhật last login
         $adminUser->updateLastLogin();

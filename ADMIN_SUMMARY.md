@@ -163,11 +163,11 @@
 ### 🔐 **Admin Accounts**
 ```
 Email: admin@thanhcuc.edu.vn
-Password: admin123
+Password: (không ghi ở đây; quản lý giữ)
 Role: admin
 
 Email: manager@thanhcuc.edu.vn
-Password: manager123
+Password: (không ghi ở đây; quản lý giữ)
 Role: manager
 ```
 
@@ -360,7 +360,7 @@ Hệ thống admin panel đã sẵn sàng để:
 ```
 URL: http://localhost:8000/admin/login
 Email: admin@thanhcuc.edu.vn
-Password: admin123
+Password: (không ghi ở đây; quản lý giữ)
 ```
 
 **🎓 Hệ thống quản trị hoàn chỉnh cho Thanh Cúc Du Học Nghề Đức!**

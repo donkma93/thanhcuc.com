@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\AdminAuth;
+use App\Models\AdminUser;
 use App\KiemTra\Buoi;
 use App\KiemTra\Cham;
 use App\KiemTra\De;
@@ -87,7 +89,9 @@ class PhongHocTest extends TestCase
     {
         $this->flushCookies();
 
-        return $this->withSession(['admin_user' => ['name' => 'Quản lý', 'is_active' => true]]);
+        $u = AdminUser::firstOrCreate(['email' => 'quan-ly@thu.test'], ['name' => 'Quản lý', 'password' => 'thu-nghiem-2026', 'role' => 'admin', 'is_active' => true])->fresh();
+
+        return $this->withSession(['admin_user' => AdminAuth::phien($u)]);
     }
 
     private function flushCookies(): void

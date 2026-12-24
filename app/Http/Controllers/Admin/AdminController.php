@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contact;
+use App\Http\Middleware\AdminAuth;
 use App\Models\AdminUser;
 use App\Models\ExamSchedule;
 use App\Models\StudentResult;
 use App\Traits\HasMessagebox;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller
 {
@@ -64,18 +66,27 @@ class AdminController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:admin_users,email,' . session('admin_user')['id'],
-            'password' => 'nullable|min:6|confirmed',
+            'password' => ['nullable', 'string', 'min:10', 'max:72', 'confirmed', function ($o, $v, $loi) {
+                if (AdminUser::deDoan($v)) {
+                    $loi('Mật khẩu này quá dễ đoán. Chọn mật khẩu khác.');
+                }
+            }],
         ], [
             'name.required' => 'Vui lòng nhập họ tên.',
             'email.required' => 'Vui lòng nhập email.',
             'email.email' => 'Email không hợp lệ.',
             'email.unique' => 'Email này đã được sử dụng.',
-            'password.min' => 'Mật khẩu phải có ít nhất 6 ký tự.',
+            'password.min' => 'Mật khẩu phải có ít nhất 10 ký tự.',
             'password.confirmed' => 'Xác nhận mật khẩu không khớp.',
         ]);
 
         $adminUser = AdminUser::find(session('admin_user')['id']);
         
+        // Đổi email hoặc mật khẩu phải nhập mật khẩu đang dùng, để người mượn máy không chiếm được tài khoản
+        if (($request->filled('password') || $request->email !== $adminUser->email) && !Hash::check((string) $request->current_password, $adminUser->password)) {
+            return back()->withErrors(['current_password' => 'Mật khẩu hiện tại chưa đúng.'])->withInput($request->only('name', 'email'));
+        }
+
         $data = [
             'name' => $request->name,
             'email' => $request->email,
@@ -88,13 +99,7 @@ class AdminController extends Controller
         $adminUser->update($data);
 
         // Cập nhật session
-        session(['admin_user' => [
-            'id' => $adminUser->id,
-            'name' => $adminUser->name,
-            'email' => $adminUser->email,
-            'role' => $adminUser->role,
-            'is_active' => $adminUser->is_active,
-        ]]);
+        session(['admin_user' => AdminAuth::phien($adminUser)]);
 
         return $this->successAndBack('Cập nhật thông tin thành công!');
     }
