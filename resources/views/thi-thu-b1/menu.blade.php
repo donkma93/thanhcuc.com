@@ -16,6 +16,17 @@
         <i class="fas fa-file-signature me-2"></i>THI THỬ B1 · B2
     </a>
     <ul class="dropdown-menu shadow-lg border-0" aria-label="Thi thử và ôn luyện tiếng Đức B1, B2">
+        @if (App\KiemTra\Kt::daMo())
+            <li>
+                <a class="dropdown-header b1-menu-nhom" href="{{ route('kt.vao') }}">Kiểm tra tại lớp A1 – B1</a>
+            </li>
+            <li>
+                <a class="dropdown-item fw-semibold py-2" href="{{ route('kt.vao') }}">
+                    <i class="fas fa-door-open fa-fw me-2 text-primary"></i>Phòng học &amp; thi
+                </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+        @endif
         @foreach ($nhomMenu as $capMenu => $dsMuc)
             @if (!$loop->first)
                 <li><hr class="dropdown-divider"></li>

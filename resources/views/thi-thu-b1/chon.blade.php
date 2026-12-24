@@ -30,6 +30,14 @@
                     <a class="b1-nut" href="{{ route('thi-thu-b1.index', ['capdo' => 'b2']) }}">Vào thi thử B2</a>
                 </article>
             @endif
+            @if (App\KiemTra\Kt::daMo())
+                <article class="b1-the">
+                    <i class="fas fa-door-open b1-icon" aria-hidden="true"></i>
+                    <h3>Kiểm tra tại lớp A1 – B1</h3>
+                    <p>Bài kiểm tra và Thi cuối của lớp đang học, từ A1.1 đến B1.2. Giáo viên đọc mã phòng tại lớp.</p>
+                    <a class="b1-nut" href="{{ route('kt.vao') }}">Vào Phòng học &amp; thi</a>
+                </article>
+            @endif
         </div>
         <div class="b1-duoi">
             <p><strong>Chưa có tài khoản?</strong> Học viên đang học nhận mã PIN từ giáo viên. Nếu bạn chưa học tại trung tâm, <a href="{{ route('contact') }}">liên hệ để được tư vấn</a>.</p>
